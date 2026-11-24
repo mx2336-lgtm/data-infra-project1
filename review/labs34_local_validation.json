@@ -1,0 +1,264 @@
+{
+  "captured_utc": "2026-11-24T04:04:15.526741+00:00",
+  "source": {
+    "type": "socrata",
+    "url": "https://data.cityofnewyork.us/resource/erm2-nwe9.json",
+    "columns": [
+      "unique_key",
+      "created_date",
+      "closed_date",
+      "agency",
+      "complaint_type",
+      "borough",
+      "incident_zip",
+      "status"
+    ],
+    "keep_as_text": [
+      "unique_key",
+      "incident_zip"
+    ],
+    "filter": "complaint_type = 'Noise - Residential'",
+    "date_column": "created_date",
+    "days_back": 7,
+    "max_rows": 30000
+  },
+  "raw_rows": 5463,
+  "raw_date_range": [
+    {
+      "first_created": "2026-11-17 00:00:09",
+      "last_created": "2026-11-22 02:06:16"
+    }
+  ],
+  "checks": [
+    {
+      "name": "at least 100 residential-noise requests arrived",
+      "why": "A near-empty weekly citywide extract could make a collection failure look like a sudden improvement in noise.",
+      "problem_rows": 0
+    },
+    {
+      "name": "the safety limit was not reached",
+      "why": "A capped download would undercount requests and distort rankings. Increase the limit and rerun if this fails.",
+      "problem_rows": 0
+    },
+    {
+      "name": "request IDs are present and unique",
+      "why": "One row represents one request. Missing or duplicated IDs would make counts unreliable.",
+      "problem_rows": 0
+    },
+    {
+      "name": "creation timestamps are present and readable",
+      "why": "A request without a usable date cannot be placed correctly in the daily trend.",
+      "problem_rows": 0
+    },
+    {
+      "name": "all requests are residential-noise requests",
+      "why": "A changed filter or field name must not silently mix unrelated complaint types into the analysis.",
+      "problem_rows": 0
+    },
+    {
+      "name": "boroughs use the expected categories",
+      "why": "Unknown spellings would split geographic totals. UNSPECIFIED is recognized and explicitly removed from geographic analysis.",
+      "problem_rows": 0
+    },
+    {
+      "name": "dates fit the recent snapshot and are not in the future",
+      "why": "Old or future-dated requests would enter the wrong reporting period. The one-day allowance accounts for NYC-local timestamps versus UTC.",
+      "problem_rows": 0
+    },
+    {
+      "name": "the newest request is less than three days old",
+      "why": "An API that stops refreshing should not keep producing a dashboard that appears current.",
+      "problem_rows": 0
+    }
+  ],
+  "rows_by_table": {
+    "nyc_noise_requests": 5463,
+    "noise_by_borough_day": 30,
+    "noise_borough_summary": 5,
+    "noise_top_zips": 20
+  },
+  "removed_unspecified_borough": 0,
+  "boroughs": [
+    {
+      "borough": "BROOKLYN",
+      "total_requests": 1866,
+      "pct_of_locatable_requests": 34.16,
+      "distinct_zip_codes": 38,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 66,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 0.94
+    },
+    {
+      "borough": "BRONX",
+      "total_requests": 1323,
+      "pct_of_locatable_requests": 24.22,
+      "distinct_zip_codes": 25,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 45,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.08
+    },
+    {
+      "borough": "MANHATTAN",
+      "total_requests": 1049,
+      "pct_of_locatable_requests": 19.2,
+      "distinct_zip_codes": 39,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 65,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.23
+    },
+    {
+      "borough": "QUEENS",
+      "total_requests": 1017,
+      "pct_of_locatable_requests": 18.62,
+      "distinct_zip_codes": 58,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 59,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.025
+    },
+    {
+      "borough": "STATEN ISLAND",
+      "total_requests": 208,
+      "pct_of_locatable_requests": 3.81,
+      "distinct_zip_codes": 12,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 26,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 0.925
+    }
+  ],
+  "top_zips": [
+    {
+      "zip_code": "11226",
+      "borough": "BROOKLYN",
+      "request_count": 256
+    },
+    {
+      "zip_code": "11214",
+      "borough": "BROOKLYN",
+      "request_count": 169
+    },
+    {
+      "zip_code": "10468",
+      "borough": "BRONX",
+      "request_count": 156
+    },
+    {
+      "zip_code": "10456",
+      "borough": "BRONX",
+      "request_count": 137
+    },
+    {
+      "zip_code": "10457",
+      "borough": "BRONX",
+      "request_count": 92
+    },
+    {
+      "zip_code": "10458",
+      "borough": "BRONX",
+      "request_count": 92
+    },
+    {
+      "zip_code": "11212",
+      "borough": "BROOKLYN",
+      "request_count": 92
+    },
+    {
+      "zip_code": "10467",
+      "borough": "BRONX",
+      "request_count": 90
+    },
+    {
+      "zip_code": "10031",
+      "borough": "MANHATTAN",
+      "request_count": 88
+    },
+    {
+      "zip_code": "10462",
+      "borough": "BRONX",
+      "request_count": 88
+    },
+    {
+      "zip_code": "10453",
+      "borough": "BRONX",
+      "request_count": 74
+    },
+    {
+      "zip_code": "11221",
+      "borough": "BROOKLYN",
+      "request_count": 73
+    },
+    {
+      "zip_code": "10451",
+      "borough": "BRONX",
+      "request_count": 72
+    },
+    {
+      "zip_code": "11206",
+      "borough": "BROOKLYN",
+      "request_count": 70
+    },
+    {
+      "zip_code": "10009",
+      "borough": "MANHATTAN",
+      "request_count": 69
+    },
+    {
+      "zip_code": "10025",
+      "borough": "MANHATTAN",
+      "request_count": 67
+    },
+    {
+      "zip_code": "11225",
+      "borough": "BROOKLYN",
+      "request_count": 66
+    },
+    {
+      "zip_code": "10473",
+      "borough": "BRONX",
+      "request_count": 65
+    },
+    {
+      "zip_code": "10034",
+      "borough": "MANHATTAN",
+      "request_count": 62
+    },
+    {
+      "zip_code": "10033",
+      "borough": "MANHATTAN",
+      "request_count": 60
+    }
+  ],
+  "days": [
+    {
+      "created_day": "2026-11-21 00:00:00",
+      "request_count": 1609
+    },
+    {
+      "created_day": "2026-11-20 00:00:00",
+      "request_count": 1072
+    },
+    {
+      "created_day": "2026-11-18 00:00:00",
+      "request_count": 841
+    },
+    {
+      "created_day": "2026-11-17 00:00:00",
+      "request_count": 793
+    },
+    {
+      "created_day": "2026-11-19 00:00:00",
+      "request_count": 789
+    },
+    {
+      "created_day": "2026-11-22 00:00:00",
+      "request_count": 359
+    }
+  ],
+  "same_snapshot_rerun_counts_identical": true,
+  "deliberate_empty_extract_rejected": true,
+  "local_cloud_publish": "not attempted: the credential stays in GitHub Secrets; cloud evidence comes from Actions"
+}

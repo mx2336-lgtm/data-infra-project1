@@ -1,0 +1,11 @@
+{
+  "source_metadata_url": "https://data.cityofnewyork.us/api/views/erm2-nwe9.json",
+  "name": "311 Service Requests from 2020 to Present",
+  "attribution": "311",
+  "rowsUpdatedAt": 1795488092,
+  "update": {
+    "Automation": "Yes",
+    "Date Made Public": "10/18/2011",
+    "Update Frequency": "Daily"
+  }
+}

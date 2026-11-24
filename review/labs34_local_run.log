@@ -1,0 +1,79 @@
+04:03:38  [extract  ] page 1: 1000 rows
+04:03:44  [extract  ] page 2: 1000 rows
+04:03:53  [extract  ] page 3: 1000 rows
+04:04:04  [extract  ] page 4: 1000 rows
+04:04:06  [extract  ] page 5: 1000 rows
+04:04:15  [extract  ] page 6: 463 rows
+04:04:15  [load     ] raw: 5463 rows, 8 columns
+04:04:15  [validate ] PASS  raw is not empty  (0 problem rows)
+04:04:15  [validate ] PASS  at least 100 residential-noise requests arrived  (0 problem rows)
+04:04:15  [validate ] PASS  the safety limit was not reached  (0 problem rows)
+04:04:15  [validate ] PASS  request IDs are present and unique  (0 problem rows)
+04:04:15  [validate ] PASS  creation timestamps are present and readable  (0 problem rows)
+04:04:15  [validate ] PASS  all requests are residential-noise requests  (0 problem rows)
+04:04:15  [validate ] PASS  boroughs use the expected categories  (0 problem rows)
+04:04:15  [validate ] PASS  dates fit the recent snapshot and are not in the future  (0 problem rows)
+04:04:15  [validate ] PASS  the newest request is less than three days old  (0 problem rows)
+04:04:15  [validate ] all checks passed
+04:04:15  [transform] nyc_noise_requests: 5463 rows
+04:04:15  [transform] noise_by_borough_day: 30 rows
+04:04:15  [transform] noise_borough_summary: 5 rows
+04:04:15  [transform] noise_top_zips: 20 rows
+
+======================================================================
+  WHAT THE DATA SAYS  (the [[report]] questions in project.toml)
+======================================================================
+
+Q: Which borough has the most recorded residential-noise requests in this snapshot?
+      borough  total_requests  pct_of_locatable_requests
+     BROOKLYN            1866                      34.16
+        BRONX            1323                      24.22
+    MANHATTAN            1049                      19.20
+       QUEENS            1017                      18.62
+STATEN ISLAND             208                       3.81
+
+Q: Which five ZIP/borough combinations have the most requests, without population adjustment?
+zip_code  borough  request_count
+   11226 BROOKLYN            256
+   11214 BROOKLYN            169
+   10468    BRONX            156
+   10456    BRONX            137
+   10457    BRONX             92
+
+Q: Which creation day has the most requests, and might the newest day still be incomplete?
+created_day  request_count
+ 2026-11-21           1609
+ 2026-11-20           1072
+ 2026-11-18            841
+ 2026-11-17            793
+ 2026-11-19            789
+ 2026-11-22            359
+
+04:04:15  [load     ] raw: 5463 rows, 8 columns
+04:04:15  [validate ] PASS  raw is not empty  (0 problem rows)
+04:04:15  [validate ] PASS  at least 100 residential-noise requests arrived  (0 problem rows)
+04:04:15  [validate ] PASS  the safety limit was not reached  (0 problem rows)
+04:04:15  [validate ] PASS  request IDs are present and unique  (0 problem rows)
+04:04:15  [validate ] PASS  creation timestamps are present and readable  (0 problem rows)
+04:04:15  [validate ] PASS  all requests are residential-noise requests  (0 problem rows)
+04:04:15  [validate ] PASS  boroughs use the expected categories  (0 problem rows)
+04:04:15  [validate ] PASS  dates fit the recent snapshot and are not in the future  (0 problem rows)
+04:04:15  [validate ] PASS  the newest request is less than three days old  (0 problem rows)
+04:04:15  [validate ] all checks passed
+04:04:15  [transform] nyc_noise_requests: 5463 rows
+04:04:15  [transform] noise_by_borough_day: 30 rows
+04:04:15  [transform] noise_borough_summary: 5 rows
+04:04:15  [transform] noise_top_zips: 20 rows
+REPEAT CHECK: same input twice, identical table row counts {'nyc_noise_requests': 5463, 'noise_by_borough_day': 30, 'noise_borough_summary': 5, 'noise_top_zips': 20}
+04:04:15  [load     ] raw: 5463 rows, 8 columns
+04:04:15  [validate ] FAIL  raw is not empty  (1 problem rows)
+04:04:15  [validate ] FAIL  at least 100 residential-noise requests arrived  (1 problem rows)
+04:04:15  [validate ] PASS  the safety limit was not reached  (0 problem rows)
+04:04:15  [validate ] PASS  request IDs are present and unique  (0 problem rows)
+04:04:15  [validate ] PASS  creation timestamps are present and readable  (0 problem rows)
+04:04:15  [validate ] PASS  all requests are residential-noise requests  (0 problem rows)
+04:04:15  [validate ] PASS  boroughs use the expected categories  (0 problem rows)
+04:04:15  [validate ] PASS  dates fit the recent snapshot and are not in the future  (0 problem rows)
+04:04:15  [validate ] FAIL  the newest request is less than three days old  (1 problem rows)
+DELIBERATE FAILURE CAUGHT: 3 check(s) failed: ['raw is not empty', 'at least 100 residential-noise requests arrived', 'the newest request is less than three days old']
+The last good local tables remained unchanged.

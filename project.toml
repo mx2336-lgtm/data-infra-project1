@@ -1,0 +1,119 @@
+# NYC residential noise: replace a rolling snapshot; never append it.
+[project]
+name = "nyc_residential_noise"
+
+[source]
+type = "socrata"
+url = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
+columns = ["unique_key", "created_date", "closed_date", "agency", "complaint_type", "borough", "incident_zip", "status"]
+keep_as_text = ["unique_key", "incident_zip"]
+filter = "complaint_type = 'Noise - Residential'"
+date_column = "created_date"
+days_back = 7
+max_rows = 30000
+
+[[checks]]
+name = "at least 100 residential-noise requests arrived"
+why = "A near-empty weekly citywide extract could make a collection failure look like a sudden improvement in noise."
+sql = "SELECT CASE WHEN count(*) >= 100 THEN 0 ELSE 1 END FROM raw"
+
+[[checks]]
+name = "the safety limit was not reached"
+why = "A capped download would undercount requests and distort rankings. Increase the limit and rerun if this fails."
+sql = "SELECT CASE WHEN count(*) < 30000 THEN 0 ELSE 1 END FROM raw"
+
+[[checks]]
+name = "request IDs are present and unique"
+why = "One row represents one request. Missing or duplicated IDs would make counts unreliable."
+sql = "SELECT count(*) - count(DISTINCT NULLIF(trim(CAST(unique_key AS VARCHAR)), '')) FROM raw"
+
+[[checks]]
+name = "creation timestamps are present and readable"
+why = "A request without a usable date cannot be placed correctly in the daily trend."
+sql = "SELECT count(*) FROM raw WHERE TRY_CAST(created_date AS TIMESTAMP) IS NULL"
+
+[[checks]]
+name = "all requests are residential-noise requests"
+why = "A changed filter or field name must not silently mix unrelated complaint types into the analysis."
+sql = "SELECT count(*) FROM raw WHERE complaint_type IS NULL OR trim(complaint_type) <> 'Noise - Residential'"
+
+[[checks]]
+name = "boroughs use the expected categories"
+why = "Unknown spellings would split geographic totals. UNSPECIFIED is recognized and explicitly removed from geographic analysis."
+sql = "SELECT count(*) FROM raw WHERE borough IS NULL OR upper(trim(borough)) NOT IN ('BRONX','BROOKLYN','MANHATTAN','QUEENS','STATEN ISLAND','UNSPECIFIED')"
+
+[[checks]]
+name = "dates fit the recent snapshot and are not in the future"
+why = "Old or future-dated requests would enter the wrong reporting period. The one-day allowance accounts for NYC-local timestamps versus UTC."
+sql = "SELECT count(*) FROM raw WHERE TRY_CAST(created_date AS TIMESTAMP) < current_date - INTERVAL 8 DAY OR TRY_CAST(created_date AS TIMESTAMP) > now()::TIMESTAMP + INTERVAL 1 DAY"
+
+[[checks]]
+name = "the newest request is less than three days old"
+why = "An API that stops refreshing should not keep producing a dashboard that appears current."
+sql = "SELECT CASE WHEN max(TRY_CAST(created_date AS TIMESTAMP)) >= now()::TIMESTAMP - INTERVAL 3 DAY THEN 0 ELSE 1 END FROM raw"
+
+[[tables]]
+name = "nyc_noise_requests"
+sql = """
+SELECT CAST(unique_key AS VARCHAR) AS request_id,
+       CAST(created_date AS TIMESTAMP) AS created_date,
+       CAST(created_date AS DATE) AS created_day,
+       TRY_CAST(closed_date AS TIMESTAMP) AS closed_date,
+       upper(trim(borough)) AS borough,
+       CASE WHEN regexp_full_match(trim(CAST(incident_zip AS VARCHAR)), '[0-9]{5}')
+            THEN trim(CAST(incident_zip AS VARCHAR)) ELSE NULL END AS zip_code,
+       agency, status,
+       coalesce(TRY_CAST(closed_date AS TIMESTAMP) < CAST(created_date AS TIMESTAMP), false)
+           AS closure_before_creation,
+       CASE WHEN TRY_CAST(closed_date AS TIMESTAMP) >= CAST(created_date AS TIMESTAMP)
+            THEN round(date_diff('second', CAST(created_date AS TIMESTAMP), TRY_CAST(closed_date AS TIMESTAMP)) / 3600.0, 2)
+            ELSE NULL END AS recorded_closure_hours
+FROM raw
+WHERE upper(trim(borough)) IN ('BRONX','BROOKLYN','MANHATTAN','QUEENS','STATEN ISLAND')
+"""
+
+[[tables]]
+name = "noise_by_borough_day"
+sql = """
+SELECT borough, created_day, count(*) AS request_count
+FROM nyc_noise_requests
+GROUP BY borough, created_day
+"""
+
+[[tables]]
+name = "noise_borough_summary"
+sql = """
+SELECT borough,
+       count(*) AS total_requests,
+       round(100.0 * count(*) / sum(count(*)) OVER (), 2) AS pct_of_locatable_requests,
+       count(DISTINCT zip_code) AS distinct_zip_codes,
+       count(*) FILTER (WHERE zip_code IS NULL) AS requests_without_valid_zip,
+       count(*) FILTER (WHERE closed_date IS NULL) AS requests_without_closed_date,
+       count(*) FILTER (WHERE closure_before_creation) AS invalid_closure_order,
+       median(recorded_closure_hours) AS median_recorded_closure_hours
+FROM nyc_noise_requests
+GROUP BY borough
+"""
+
+[[tables]]
+name = "noise_top_zips"
+sql = """
+SELECT zip_code, borough, count(*) AS request_count
+FROM nyc_noise_requests
+WHERE zip_code IS NOT NULL
+GROUP BY zip_code, borough
+ORDER BY request_count DESC, zip_code, borough
+LIMIT 20
+"""
+
+[[report]]
+question = "Which borough has the most recorded residential-noise requests in this snapshot?"
+sql = "SELECT borough, total_requests, pct_of_locatable_requests FROM noise_borough_summary ORDER BY total_requests DESC, borough"
+
+[[report]]
+question = "Which five ZIP/borough combinations have the most requests, without population adjustment?"
+sql = "SELECT * FROM noise_top_zips ORDER BY request_count DESC, zip_code, borough LIMIT 5"
+
+[[report]]
+question = "Which creation day has the most requests, and might the newest day still be incomplete?"
+sql = "SELECT created_day, sum(request_count)::BIGINT AS request_count FROM noise_by_borough_day GROUP BY created_day ORDER BY request_count DESC, created_day"
