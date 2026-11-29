@@ -1,7 +1,7 @@
 # Labs 3 + 4 · Pipeline submission
 
 **Name:** Mengjing Xu
-**Due:** Sunday, November 22,2026 at 11:59 PM (course timezone).
+**Due:** Sunday, November 22, 2026 at 11:59 PM (course timezone).
 
 ## Question and submission
 
@@ -11,7 +11,11 @@ The supplied course engine is unchanged. `project.toml` configures my API, eight
 
 ## Run evidence
 
-Run links and final cloud verification are added after actual execution, before this submission is finalized.
+**Successful run:** [Green — validated and published](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/46212698512).
+
+**Deliberately failed run:** [Red — empty input rejected before publication](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/46212781487). This failure is intentional; it is separate from the earlier audit-script compatibility error, which was repaired.
+
+**Cloud readback:** 5,589 clean records and 5,589 distinct request IDs. The four table sizes are 5589, 30, 5, 20. Readbacks before and after the deliberate failure have identical SHA-256 content hashes for all four tables and the same last-success timestamp. The last good data survived unchanged. See [verification](../review/labs34_cloud_verification.json), [green snapshot](../review/labs34_cloud_success.json) and [red snapshot](../review/labs34_cloud_failure.json).
 
 **Tables:** `course.main.nyc_noise_requests`, `course.main.noise_by_borough_day`, `course.main.noise_borough_summary`, `course.main.noise_top_zips`.
 
@@ -19,7 +23,7 @@ Run links and final cloud verification are added after actual execution, before 
 
 **1. My checks.** Missing or duplicated request IDs would most directly compromise every request count and ranking. A user could misidentify a ZIP as a priority area because the same request appeared twice. The completeness cap and freshness check also prevent a truncated or stale extract from looking like a real fall in requests. A deliberately empty extract is used to demonstrate that validation stops the run before publication.
 
-**2. Run it twice.** Each run loads a fresh `raw` table, rebuilds derived tables with `CREATE OR REPLACE`, and replaces the MotherDuck tables rather than appending. Replaying the same measured input locally preserved the row counts of all four tables (5463,30,5,20). With new source updates a second live run can legitimately change the counts, but should not double them. Cloud verification is tied to the real run links above, not inferred from local testing alone.
+**2. Run it twice.** Each run loads a fresh `raw` table, rebuilds derived tables with `CREATE OR REPLACE`, and replaces the cloud tables instead of appending. Two live publication passes each wrote 5,589 clean records; the successful readback contains 5,589 distinct request IDs. Replaying the same measured input locally also preserved all four table sizes (5,463, 30, 5, 20 in that dated audit). Later live runs may legitimately change counts as the source updates, but should not double them; the deliberate failed run preserved all four cloud content hashes and the last-success timestamp.
 
 **3. Schedule.** The official source metadata lists daily updates. A daily run at 11:17 UTC is appropriate for a monitoring app, but is not a promise of real-time case status. I replace the full recent window so that changes to existing requests, such as closure dates, are included. Requests older than the moving cutoff age out. A historical app would require a separate upsert/history design; the newest day may be incomplete and should not be compared with a full day as if coverage were equal.
 

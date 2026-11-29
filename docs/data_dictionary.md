@@ -42,23 +42,23 @@
 | Column | Type | Meaning and units | Example |
 |---|---|---|---|
 | borough | VARCHAR | NYC borough |BROOKLYN|
-| total_requests | BIGINT | All retained requests in this borough |1866|
-| pct_of_locatable_requests | DOUBLE | Percent of the clean, known-borough citywide total |34.16|
+| total_requests | BIGINT | All retained requests in this borough |1680|
+| pct_of_locatable_requests | DOUBLE | Percent of the clean, known-borough citywide total |30.06|
 | distinct_zip_codes | BIGINT | Distinct nonnull valid ZIP codes in this borough |38|
 | requests_without_valid_zip | BIGINT | Requests whose ZIP is missing/blank/malformed |0|
-| requests_without_closed_date | BIGINT | Records with no usable closed timestamp |66|
+| requests_without_closed_date | BIGINT | Records with no usable closed timestamp |56|
 | invalid_closure_order | BIGINT | Records with closure before creation |0|
-| median_recorded_closure_hours | DOUBLE, nullable | Median over nonnull valid durations only; not all requests, not verified resolution time |0.94|
+| median_recorded_closure_hours | DOUBLE, nullable | Median over nonnull valid durations only; not all requests, not verified resolution time |1.08|
 
 ## `course.main.noise_top_zips`
 
-**One row:** One ZIP–borough combination among the 20 largest counts. Rows with null ZIP are excluded. A ZIP appearing with different boroughs is kept as separate combinations. Ties are ordered by ZIP then borough; the table stores20 rows rather than all tied ranks.
+**One row:** One ZIP–borough combination among the 20 largest counts. Rows with null ZIP are excluded. A ZIP appearing with different boroughs is kept as separate combinations. Ties are ordered by ZIP then borough; the table stores 20 rows rather than all tied ranks.
 
 | Column | Type | Meaning and units | Example |
 |---|---|---|---|
 | zip_code | VARCHAR | Source five-digit ZIP |11226|
 | borough | VARCHAR | NYC borough |BROOKLYN|
-| request_count | BIGINT | Number of retained requests for this ZIP/borough |256|
+| request_count | BIGINT | Number of retained requests for this ZIP/borough |263|
 
 ## `course.main.pipeline_runs` (supplied engine audit table)
 

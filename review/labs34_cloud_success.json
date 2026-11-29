@@ -1,0 +1,211 @@
+{
+  "verified_at_utc": "2026-11-29T01:47:11.666350+00:00",
+  "actions_run_url": "https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/46212698512",
+  "requested_deliberate_failure": false,
+  "rows_by_table": {
+    "nyc_noise_requests": 5589,
+    "noise_by_borough_day": 30,
+    "noise_borough_summary": 5,
+    "noise_top_zips": 20
+  },
+  "pipeline_last_success": [
+    {
+      "project": "nyc_residential_noise",
+      "last_success": "2026-11-29 01:47:11.036272+00"
+    }
+  ],
+  "table_sha256": {
+    "nyc_noise_requests": "de9096b036324a92730eb8ce47fce1a16841eba19327d50423cb46d7aa4cf359",
+    "noise_by_borough_day": "edee4268ceefa398511eeeb32e2944d7e424096e0cd0061a1122960707131b16",
+    "noise_borough_summary": "745995f1bfc9b3479d56bf74f803a9d77a6b9a54e676279e758d48bf7ad1bdb2",
+    "noise_top_zips": "4e3f05a91d9892a52b67b79169a1ec2b3d480eba8de15faec8c2752f87ef2b81"
+  },
+  "key_and_time_coverage": [
+    {
+      "records": 5589,
+      "distinct_request_ids": 5589,
+      "first_created": "2026-11-22 00:00:06",
+      "last_created": "2026-11-27 02:06:22"
+    }
+  ],
+  "boroughs": [
+    {
+      "borough": "BROOKLYN",
+      "total_requests": 1680,
+      "pct_of_locatable_requests": 30.06,
+      "distinct_zip_codes": 38,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 56,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.08
+    },
+    {
+      "borough": "BRONX",
+      "total_requests": 1583,
+      "pct_of_locatable_requests": 28.32,
+      "distinct_zip_codes": 25,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 126,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.24
+    },
+    {
+      "borough": "QUEENS",
+      "total_requests": 1163,
+      "pct_of_locatable_requests": 20.81,
+      "distinct_zip_codes": 55,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 79,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.225
+    },
+    {
+      "borough": "MANHATTAN",
+      "total_requests": 985,
+      "pct_of_locatable_requests": 17.62,
+      "distinct_zip_codes": 41,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 50,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 1.11
+    },
+    {
+      "borough": "STATEN ISLAND",
+      "total_requests": 178,
+      "pct_of_locatable_requests": 3.18,
+      "distinct_zip_codes": 12,
+      "requests_without_valid_zip": 0,
+      "requests_without_closed_date": 2,
+      "invalid_closure_order": 0,
+      "median_recorded_closure_hours": 0.97
+    }
+  ],
+  "top_zips": [
+    {
+      "zip_code": "11226",
+      "borough": "BROOKLYN",
+      "request_count": 263
+    },
+    {
+      "zip_code": "10456",
+      "borough": "BRONX",
+      "request_count": 196
+    },
+    {
+      "zip_code": "11214",
+      "borough": "BROOKLYN",
+      "request_count": 180
+    },
+    {
+      "zip_code": "10468",
+      "borough": "BRONX",
+      "request_count": 161
+    },
+    {
+      "zip_code": "10457",
+      "borough": "BRONX",
+      "request_count": 146
+    },
+    {
+      "zip_code": "11420",
+      "borough": "QUEENS",
+      "request_count": 121
+    },
+    {
+      "zip_code": "10467",
+      "borough": "BRONX",
+      "request_count": 118
+    },
+    {
+      "zip_code": "10458",
+      "borough": "BRONX",
+      "request_count": 113
+    },
+    {
+      "zip_code": "11212",
+      "borough": "BROOKLYN",
+      "request_count": 94
+    },
+    {
+      "zip_code": "10453",
+      "borough": "BRONX",
+      "request_count": 89
+    },
+    {
+      "zip_code": "10452",
+      "borough": "BRONX",
+      "request_count": 80
+    },
+    {
+      "zip_code": "10033",
+      "borough": "MANHATTAN",
+      "request_count": 78
+    },
+    {
+      "zip_code": "10451",
+      "borough": "BRONX",
+      "request_count": 73
+    },
+    {
+      "zip_code": "11208",
+      "borough": "BROOKLYN",
+      "request_count": 71
+    },
+    {
+      "zip_code": "10030",
+      "borough": "MANHATTAN",
+      "request_count": 70
+    },
+    {
+      "zip_code": "11207",
+      "borough": "BROOKLYN",
+      "request_count": 69
+    },
+    {
+      "zip_code": "10460",
+      "borough": "BRONX",
+      "request_count": 68
+    },
+    {
+      "zip_code": "11225",
+      "borough": "BROOKLYN",
+      "request_count": 68
+    },
+    {
+      "zip_code": "10031",
+      "borough": "MANHATTAN",
+      "request_count": 67
+    },
+    {
+      "zip_code": "10473",
+      "borough": "BRONX",
+      "request_count": 66
+    }
+  ],
+  "days": [
+    {
+      "created_day": "2026-11-22 00:00:00",
+      "request_count": 1594
+    },
+    {
+      "created_day": "2026-11-26 00:00:00",
+      "request_count": 1188
+    },
+    {
+      "created_day": "2026-11-25 00:00:00",
+      "request_count": 892
+    },
+    {
+      "created_day": "2026-11-24 00:00:00",
+      "request_count": 807
+    },
+    {
+      "created_day": "2026-11-23 00:00:00",
+      "request_count": 795
+    },
+    {
+      "created_day": "2026-11-27 00:00:00",
+      "request_count": 313
+    }
+  ]
+}

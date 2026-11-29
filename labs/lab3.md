@@ -67,7 +67,7 @@ For this API, I would refresh the complete recent window rather than append only
 
 ## Two data quality risks
 
-1. **Incomplete or delayed time coverage.** The verified local snapshot contains 5,463 requests from 2026-11-17 00:00:09 through 2026-11-22 02:06:16. The final observed day is partial and later days are absent in this response. A lower latest-day count therefore cannot establish a decline in noise.
-2. **Reporting bias and incomplete case information.** Repeat callers and differences in access to311 can change recorded totals. 261 of 5,463 records (4.78%) lacked a closed date in this snapshot; that is not sufficient evidence that all of those cases are still open. Closure durations exclude missing or reversed timestamps and describe recorded closure, not verified resolution.
+1. **Incomplete or delayed time coverage.** The verified cloud snapshot contains 5,589 requests from 2026-11-22 00:00:06 through 2026-11-27 02:06:22. The final observed day has 313 records and is partial; later days are absent in this response. A lower latest-day count therefore cannot establish a decline in noise.
+2. **Reporting bias and incomplete case information.** Repeat callers and differences in access to 311 can change recorded totals. 313 of 5,589 records (5.60%) lacked a closed date in this snapshot; that is not sufficient evidence that all of those cases are still open. Closure durations exclude missing or reversed timestamps and describe recorded closure, not verified resolution.
 
 **AI assistance:** Codex assisted with implementation, documentation and execution checks. These answers describe the submitted code and measured results; they do not claim that I personally completed a particular reading or every optional notebook exercise.

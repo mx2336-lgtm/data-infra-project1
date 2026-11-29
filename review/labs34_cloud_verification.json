@@ -1,0 +1,32 @@
+{
+  "green_run": {
+    "url": "https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/46212698512",
+    "conclusion": "success"
+  },
+  "deliberate_red_run": {
+    "url": "https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/46212781487",
+    "conclusion": "failure",
+    "failure_reason": "BREAK_IT emptied raw; validation stopped before publication",
+    "cloud_readback_conclusion": "success"
+  },
+  "rows_by_table": {
+    "nyc_noise_requests": 5589,
+    "noise_by_borough_day": 30,
+    "noise_borough_summary": 5,
+    "noise_top_zips": 20
+  },
+  "unique_request_ids": 5589,
+  "four_table_hashes_identical_after_failed_run": true,
+  "last_success_identical_after_failed_run": true,
+  "last_success": [
+    {
+      "project": "nyc_residential_noise",
+      "last_success": "2026-11-29 01:47:11.036272+00"
+    }
+  ],
+  "supporting_files": [
+    "labs34_cloud_success.json",
+    "labs34_cloud_failure.json"
+  ],
+  "local_same_input_rerun": "The dated local audit separately verifies identical counts when the same input is replayed twice."
+}
