@@ -1,0 +1,85 @@
+name: Daily pipeline
+run-name: ${{ inputs.break_it && 'Deliberate validation failure' || 'Residential-noise pipeline' }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pipeline.yml
+      - pipeline.py
+      - project.toml
+      - review/export_cloud_evidence.py
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+    inputs:
+      break_it:
+        description: "Break the data on purpose, to test that the checks stop the run"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nyc-residential-noise-pipeline
+  cancel-in-progress: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install libraries
+        run: pip install "duckdb>=1.5,<2" "pandas>=2.2,<4" "requests>=2.32,<3"
+      - name: Run the pipeline
+        shell: bash
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+          BREAK_IT: ${{ inputs.break_it }}
+        run: |
+          set -o pipefail
+          python pipeline.py 2>&1 | tee pipeline_run.log
+      - name: Read back the actual MotherDuck tables
+        if: always()
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+          BREAK_IT: ${{ inputs.break_it }}
+        run: python review/export_cloud_evidence.py
+      - name: Preserve actual run evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-log-${{ github.run_number }}
+          path: |
+            pipeline_run.log
+            cloud_evidence.json
+          if-no-files-found: ignore
+
+  queue-failure-demonstration:
+    needs: run-pipeline
+    # The submission commit requests one real red run after a verified green run.
+    # Dispatches and scheduled runs cannot enter this job, so it cannot recurse.
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[lab4-evidence]')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Run the same workflow with deliberately broken data
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'pipeline.yml',
+              ref: 'main',
+              inputs: { break_it: 'true' }
+            });
+            core.info('Queued the deliberate validation-failure demonstration.');
