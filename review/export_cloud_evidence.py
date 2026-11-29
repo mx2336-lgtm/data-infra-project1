@@ -37,7 +37,7 @@ evidence = {
         name: con.sql(f"SELECT count(*) FROM course.main.{name}").fetchone()[0]
         for name in tables
     },
-    "pipeline_last_success": rows("SELECT * FROM course.main.pipeline_runs"),
+    "pipeline_last_success": rows("SELECT project, CAST(last_success AS VARCHAR) AS last_success FROM course.main.pipeline_runs"),
     "table_sha256": {table: fingerprint(table) for table in tables},
     "key_and_time_coverage": rows(
         "SELECT count(*) AS records, count(DISTINCT request_id) AS distinct_request_ids, "
