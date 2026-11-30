@@ -14,4 +14,5 @@ max_rows = 200
 extra_instructions = """
 Borough names are stored in capitals, like 'BRONX' and 'STATEN ISLAND'.
 Use the published residential-noise tables listed in project.toml.
+For a question combining the peak creation day with coverage of the latest observed day, answer BOTH parts in one result. Aggregate daily counts across boroughs, identify the peak day and the latest observed day separately, and read MAX(created_date) from course.main.nyc_noise_requests. Return peak_day, peak_requests, latest_observed_day, latest_day_requests and latest_observed_timestamp as columns, plus a coverage_note explaining that the observed cutoff does not establish a complete calendar day and the source may lag. Do not return only the top day or infer completeness from a daily count.
 """
