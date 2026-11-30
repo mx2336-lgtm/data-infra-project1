@@ -1,5 +1,8 @@
 # Data dictionary · NYC residential-noise requests
 
+**For an AI interface:** Example values below are illustrative. Query the live tables for current answers and date coverage. These tables contain no population denominator; a per-capita ranking is unsupported.
+
+
 **Source:** [NYC311 official dataset](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9) and [Socrata API documentation](https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9). The selected category is exactly `Noise - Residential`.
 
 **Refresh:** GitHub Actions at 11:17 UTC daily (06:17 New York standard time / 07:17 daylight time), plus manual runs. The official metadata lists daily updates. Every run replaces a rolling snapshot beginning at the UTC-derived date seven days earlier; it does not append or maintain an all-time history. Created/closed timestamps are NYC-local wall times without timezone information.
