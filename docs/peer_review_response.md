@@ -36,6 +36,18 @@ Eight offline tests passed on December 7: ZIP numerator/denominator and leading-
 
 A real public API download on December 7 returned 4,301 raw requests. After excluding one UNSPECIFIED borough, the clean snapshot contained **4,300 requests**, created **November 30, 2026 00:00:33 through December 5, 2026 01:49:50 NYC local time**. All ten custom checks plus the engine nonempty check passed. The seven transformed tables included 170 ZIP summaries and five population-adjusted borough rows. See [the local API verification](../review/peer_local_api_verification.json). This test did not publish to MotherDuck or call Gemini. Temporary API 500/503 responses were retried successfully.
 
-Cloud publication and live before/after outcomes are recorded below after they are observed.
+## Verified cloud publication
+
+[Workflow run 47871173026](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47871173026) completed successfully on December 7. All 11 validation checks passed, all seven tables were published, and a separate MotherDuck connection read them back and checked IDs, borough/day/ZIP reconciliation, population keys and every normalized ratio. The [actual cloud snapshot](../review/peer_cloud_snapshot.json) was captured at 16:50:49 UTC. It contains 4,300 retained requests, 170 ZIP summaries and five borough-rate rows.
+
+The raw-count leader is Brooklyn with 1,425 requests. The population-adjusted leader is Bronx with 1,239 requests / 1,406,332 reference residents × 1,000 = **0.881**; Brooklyn's ratio is **0.537**. These are observed-window ratios, not annual rates. This illustrates why the peer's normalization suggestion changes the comparison.
+
+ZIP 11378 has 2 missing closure dates among 4 requests = 50%; ZIP 11225 has 29 / 90 = 32.22%. The small denominator in the first row is explicitly cautioned against; a high percentage alone is not a reliable performance ranking.
+
+## Live app verification status
+
+The exact ZIP question was reproduced successfully **before** deployment on December 7 and falsely refused. After deployment the public page remained at Streamlit's loading screen. One reboot was requested through the existing app management page; its visible log showed machine provisioning and manager startup. Attempts to read further startup logs and reconnect the browser failed, so **no successful post-change live Gemini response or rendered-page screenshot is claimed**. The offline page tests and cloud read-back above do not substitute for that missing live evaluation.
+
+The remaining check is to open the deployed app, confirm the record count/date coverage, ask the exact ZIP question again, expand its SQL and rows, and compare the result to `noise_zip_summary`; then test the borough-normalization example against `noise_borough_rates`. These two interactive live checks remain pending. A later unauthenticated connection check at approximately 18:02 UTC received HTTP 200 for the public page and HTTP 200 with `ok` from the Streamlit health endpoint. This shows that the web server responds; it does not verify a rendered browser session or a Gemini answer. The changes are committed and the cloud pipeline is green; final browser/AI verification is incomplete.
 
 The first deployment published all seven tables successfully, but its read-back verification falsely rejected the midnight timestamp representation of the population date. The verifier now normalizes midnight timestamps to their calendar date while rejecting non-midnight reference values; an offline regression test reproduces the publication bridge. The initial workflow failure is preserved in [run 47870443685](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47870443685).
