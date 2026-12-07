@@ -53,7 +53,9 @@ def app_functions():
             keep.append(n)
         elif isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in {'BLOCKED', 'BLOCKED_FUNCTIONS'} for t in n.targets):
             keep.append(n)
-        elif isinstance(n, ast.FunctionDef) and n.name in {'context_caption', 'guard', 'chart_for'}:
+        elif isinstance(n, ast.ClassDef) and n.name == 'AIError':
+            keep.append(n)
+        elif isinstance(n, ast.FunctionDef) and n.name in {'context_caption', 'guard', 'chart_for', 'generation_text'}:
             keep.append(n)
     ns = {'MAX_ROWS': 200}
     exec(compile(ast.Module(body=keep, type_ignores=[]), 'app.py', 'exec'), ns)
@@ -146,12 +148,34 @@ class PeerImprovements(unittest.TestCase):
             self.assertIsNotNone(self.fn['guard'](sql)[1])
         self.assertIsNone(self.fn['guard']('SELECT * FROM course.main.noise_zip_summary')[1])
 
+    def test_reads_all_visible_response_parts(self):
+        payload = {'candidates': [{'finishReason': 'STOP', 'content': {'parts': [
+            {'text': 'private reasoning', 'thought': True},
+            {'text': 'Based on July 1, 2025, the '},
+            {'text': 'Bronx has 0.881 requests per 1,000 residents.'}
+        ]}}]}
+        self.assertEqual(self.fn['generation_text'](payload),
+                         'Based on July 1, 2025, the Bronx has 0.881 requests per 1,000 residents.')
+        plan = {'candidates': [{'content': {'parts': [{'text': '{"answerable":'}, {'text': 'true}'}]}}]}
+        self.assertEqual(json.loads(self.fn['generation_text'](plan)), {'answerable': True})
+
+    def test_incomplete_or_empty_response_is_not_presented(self):
+        for finish in ['MAX_TOKENS', 'SAFETY', 'CONTINUATION']:
+            with self.subTest(finish=finish), self.assertRaises(self.fn['AIError']):
+                self.fn['generation_text']({'candidates': [{'finishReason': finish,
+                    'content': {'parts': [{'text': 'A partial answer'}]}}]})
+        for payload in [{'candidates': []}, {'candidates': [{'content': {'parts': []}}]},
+                        {'candidates': [{'content': {'parts': [{'text': 'reasoning', 'thought': True}]}}]}]:
+            with self.assertRaises(self.fn['AIError']):
+                self.fn['generation_text'](payload)
+
     def test_page_and_both_new_examples(self):
         class Response:
             status_code = 200
             def __init__(self, text): self.text = text
             def json(self):
-                return {'candidates': [{'content': {'parts': [{'text': self.text}]}}]}
+                split = len(self.text) // 2
+                return {'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': self.text[:split]}, {'text': self.text[split:]}]}}]}
         def ai_response(url, headers, json, timeout):
             prompt = json['contents'][0]['parts'][0]['text']
             if json['generationConfig'].get('responseMimeType'):

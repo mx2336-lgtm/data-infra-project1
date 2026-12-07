@@ -134,6 +134,23 @@ class AIError(Exception):
     pass
 
 
+def generation_text(payload):
+    """Read all visible text parts from one complete Gemini candidate."""
+    try:
+        candidate = payload["candidates"][0]
+        finish = candidate.get("finishReason")
+        if finish and finish != "STOP":
+            raise AIError("The AI did not complete its response. No partial answer was used; try again.")
+        parts = candidate["content"]["parts"]
+        text = "".join(part["text"] for part in parts
+                       if not part.get("thought") and isinstance(part.get("text"), str)).strip()
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise AIError("The AI sent back an empty answer. Try rewording the question.")
+    if not text:
+        raise AIError("The AI sent back an empty answer. Try rewording the question.")
+    return text
+
+
 def ask_gemini(prompt, want_json=False):
     key = secret("GEMINI_API_KEY")
     config = {"temperature": 0}
@@ -148,10 +165,11 @@ def ask_gemini(prompt, want_json=False):
             timeout=60)
         if r.status_code == 200:
             try:
-                st.session_state["model_used"] = model
-                return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-            except (KeyError, IndexError):
-                raise AIError("The AI sent back an empty answer. Try rewording the question.")
+                text = generation_text(r.json())
+            except ValueError:
+                raise AIError("The AI sent back an unreadable response. Try again.")
+            st.session_state["model_used"] = model
+            return text
         if r.status_code == 429:
             raise AIError("The free AI tier is busy: too many questions this minute (or today). "
                           "Wait a minute and ask again.")
