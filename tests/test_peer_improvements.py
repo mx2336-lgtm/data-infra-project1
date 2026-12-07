@@ -103,6 +103,25 @@ class PeerImprovements(unittest.TestCase):
         self.assertTrue((actual.pct_without_closed_date == 33.33).all())
         self.assertEqual(int(actual.total_requests.sum()) + self.con.sql('SELECT count(*) FROM nyc_noise_requests WHERE zip_code IS NULL').fetchone()[0], 120)
 
+    def test_weekend_night_boundaries_and_temporal_reconciliation(self):
+        con = duckdb.connect(':memory:')
+        timestamps = ['2026-12-04 21:59:59', '2026-12-04 22:00:00',
+                      '2026-12-05 05:59:59', '2026-12-05 06:00:00',
+                      '2026-12-05 22:00:00', '2026-12-06 05:59:59',
+                      '2026-12-06 06:00:00', '2026-12-07 00:00:00']
+        fixture = pd.DataFrame([dict(unique_key=str(i), created_date=t, closed_date=None,
+                      borough='BROOKLYN', incident_zip='11226', agency='NYPD', status='Open')
+                      for i,t in enumerate(timestamps)])
+        pipeline.load(con, fixture)
+        pipeline.transform(con, CONFIG['tables'])
+        flags = con.sql('SELECT is_weekend_late_night FROM nyc_noise_requests ORDER BY request_id').fetchall()
+        self.assertEqual([x[0] for x in flags], [False,True,True,False,True,True,False,False])
+        nights = con.sql('SELECT DISTINCT night_start_date FROM nyc_noise_requests WHERE is_weekend_late_night ORDER BY 1').fetchall()
+        self.assertEqual([str(x[0]) for x in nights], ['2026-12-04','2026-12-05'])
+        self.assertEqual(con.sql('SELECT sum(request_count) FROM noise_by_weekday_hour').fetchone()[0],8)
+        self.assertEqual(con.sql('SELECT request_count,observed_weekend_nights FROM noise_weekend_night_zips').fetchone(),(4,2))
+        con.close()
+
     def test_population_join_and_ratio(self):
         rows = self.con.sql('SELECT * FROM noise_borough_rates').df()
         self.assertEqual(len(rows), 5)
@@ -140,6 +159,16 @@ class PeerImprovements(unittest.TestCase):
         self.assertEqual(chart['mark']['type'], 'bar')
         self.assertEqual(chart['encoding']['x']['field'], 'borough')
         self.assertEqual(chart['encoding']['y']['field'], 'requests_per_1000_residents')
+
+    def test_weekend_zip_chart_uses_zip_and_count(self):
+        frame = pd.DataFrame({'zip_code':['11226','10456'], 'request_count':[10,5],
+                              'observed_weekend_nights':[1,1],
+                              'first_observed_request':pd.to_datetime(['2026-12-04 22:00','2026-12-04 23:00']),
+                              'last_observed_request':pd.to_datetime(['2026-12-05 01:00','2026-12-05 02:00'])})
+        chart = self.fn['chart_for'](frame).to_dict()
+        self.assertEqual(chart['mark']['type'],'bar')
+        self.assertEqual(chart['encoding']['x']['field'],'zip_code')
+        self.assertEqual(chart['encoding']['y']['field'],'request_count')
 
     def test_coverage_empty_and_guardrails(self):
         self.assertIn('unavailable', self.fn['context_caption'](None))

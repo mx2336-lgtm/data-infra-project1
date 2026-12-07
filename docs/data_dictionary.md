@@ -29,6 +29,10 @@
 | zip_code | VARCHAR, nullable | Five-digit source incident ZIP; keep as text; not a Census ZCTA guarantee |10031|
 | agency | VARCHAR, nullable | Responsible agency acronym from the source |NYPD|
 | status | VARCHAR, nullable | Administrative status from the live source; categories may change |In Progress|
+| created_hour | INTEGER | Hour of request creation, 0-23, New York local wall time |23|
+| created_isodow | INTEGER | ISO weekday of creation, Monday=1 through Sunday=7 |5|
+| night_start_date | DATE, nullable | Evening's date for hours 22-23 or previous date for hours 00-05; null for daytime |2026-12-04|
+| is_weekend_late_night | BOOLEAN | True for Friday/Saturday 22:00-23:59 and Saturday/Sunday 00:00-05:59, so the night starts Friday or Saturday |true|
 | closure_before_creation | BOOLEAN | True when the recorded closure precedes creation |false|
 | recorded_closure_hours | DOUBLE, nullable | Hours between valid creation and closure; excludes missing or reversed timestamps |1.25|
 
@@ -127,6 +131,34 @@ LIMIT 200
 | interpretation_note | VARCHAR | Explicit reminder that this is an observed-window ratio, not an annual rate or noise exposure |
 
 Include `population_reference_date` and `interpretation_note` in normalized query results so the answer can explain the denominator and limits. These ratios are NOT annualized, do not count unique complainants or people affected, and do not correct for reporting behavior, building stock, daytime visitors or noise exposure. The population reference is older than the request window. No ZIP population or building-count reference is provided: do not divide a ZIP count by a borough population, and do not treat Census ZCTAs as identical to incident ZIPs.
+
+## `course.main.noise_by_weekday_hour`
+
+**One row:** One observed ISO weekday/hour combination across the retained snapshot. This supports a description of when recorded requests occur, not a claim about typical weekly patterns. A missing combination means no retained row for that bin, not confirmed full observation with zero noise.
+
+| Column | Type | Meaning and units |
+|---|---|---|
+| created_isodow | INTEGER | ISO weekday, Monday=1 through Sunday=7 |
+| weekday_name | VARCHAR | English creation-day name, e.g. Friday |
+| created_hour | INTEGER | Local wall-clock hour 0-23 |
+| request_count | BIGINT | Recorded requests within that weekday/hour combination |
+| observed_dates | BIGINT | Distinct creation dates contributing records; does not certify complete days |
+
+## `course.main.noise_weekend_night_zips`
+
+**One row:** One valid ZIP/borough combination with at least one recorded request during a weekend late night. A weekend night begins Friday or Saturday at 22:00 and ends the following morning at 05:59. Thus early Saturday is part of Friday night, and early Sunday is part of Saturday night. This differs from a calendar-day Saturday/Sunday filter. Daytime is excluded; null ZIPs are excluded. The same ZIP in different boroughs remains separate.
+
+| Column | Type | Meaning and units |
+|---|---|---|
+| zip_code | VARCHAR | Five-digit incident ZIP stored as text |
+| borough | VARCHAR | Known NYC borough |
+| request_count | BIGINT | Requests satisfying the weekend-night definition for this ZIP/borough |
+| observed_weekend_nights | BIGINT | Distinct night-start dates represented, not the number of completely observed nights |
+| first_observed_request | TIMESTAMP | First qualifying creation timestamp for this ZIP/borough, NYC local time |
+| last_observed_request | TIMESTAMP | Last qualifying creation timestamp for this ZIP/borough, NYC local time |
+| coverage_note | VARCHAR | Explicit night definition and warning about partial coverage |
+
+Return the observation dates and `coverage_note` with a ranking. The recent source window may contain only part of one weekend night. Do not interpret this table as a typical-weekend, annual, exposure or population-adjusted ranking. For a calendar-weekend question, use `created_isodow IN (6,7)` on the clean table and explain the different definition.
 
 ## `course.main.pipeline_runs` (supplied engine audit table)
 

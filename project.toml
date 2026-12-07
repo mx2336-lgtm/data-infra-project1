@@ -87,6 +87,18 @@ SELECT CAST(unique_key AS VARCHAR) AS request_id,
        CASE WHEN regexp_full_match(trim(CAST(incident_zip AS VARCHAR)), '[0-9]{5}')
             THEN trim(CAST(incident_zip AS VARCHAR)) ELSE NULL END AS zip_code,
        agency, status,
+       extract(hour FROM CAST(created_date AS TIMESTAMP))::INTEGER AS created_hour,
+       extract(isodow FROM CAST(created_date AS TIMESTAMP))::INTEGER AS created_isodow,
+       CASE WHEN extract(hour FROM CAST(created_date AS TIMESTAMP)) >= 22
+                 THEN CAST(created_date AS DATE)
+            WHEN extract(hour FROM CAST(created_date AS TIMESTAMP)) < 6
+                 THEN CAST(created_date AS DATE) - 1
+            ELSE NULL END AS night_start_date,
+       ((extract(hour FROM CAST(created_date AS TIMESTAMP)) >= 22
+          AND extract(isodow FROM CAST(created_date AS TIMESTAMP)) IN (5,6))
+         OR (extract(hour FROM CAST(created_date AS TIMESTAMP)) < 6
+          AND extract(isodow FROM CAST(created_date AS TIMESTAMP)) IN (6,7)))
+          AS is_weekend_late_night,
        coalesce(TRY_CAST(closed_date AS TIMESTAMP) < CAST(created_date AS TIMESTAMP), false)
            AS closure_before_creation,
        CASE WHEN TRY_CAST(closed_date AS TIMESTAMP) >= CAST(created_date AS TIMESTAMP)
@@ -174,6 +186,30 @@ CROSS JOIN (
 ) c
 """
 
+[[tables]]
+name = "noise_by_weekday_hour"
+sql = """
+SELECT created_isodow, strftime(created_date, '%A') AS weekday_name, created_hour,
+       count(*) AS request_count,
+       count(DISTINCT created_day) AS observed_dates
+FROM nyc_noise_requests
+GROUP BY created_isodow, weekday_name, created_hour
+"""
+
+[[tables]]
+name = "noise_weekend_night_zips"
+sql = """
+SELECT zip_code, borough, count(*) AS request_count,
+       count(DISTINCT night_start_date) AS observed_weekend_nights,
+       min(created_date) AS first_observed_request,
+       max(created_date) AS last_observed_request,
+       'Observed requests only; nights may be partial. Weekend nights start Friday or Saturday, 22:00-05:59 New York local time.'
+           AS coverage_note
+FROM nyc_noise_requests
+WHERE is_weekend_late_night AND zip_code IS NOT NULL
+GROUP BY zip_code, borough
+"""
+
 [[report]]
 question = "Which borough has the most recorded residential-noise requests in this snapshot?"
 sql = "SELECT borough, total_requests, pct_of_locatable_requests FROM noise_borough_summary ORDER BY total_requests DESC, borough"
@@ -193,3 +229,7 @@ sql = "SELECT * FROM noise_zip_summary ORDER BY pct_without_closed_date DESC, to
 [[report]]
 question = "Which borough has the most recorded requests per 1,000 reference residents?"
 sql = "SELECT * FROM noise_borough_rates ORDER BY requests_per_1000_residents DESC, borough"
+
+[[report]]
+question = "Which ZIP/borough combinations recorded the most weekend late-night requests in this snapshot?"
+sql = "SELECT * FROM noise_weekend_night_zips ORDER BY request_count DESC, zip_code, borough LIMIT 5"

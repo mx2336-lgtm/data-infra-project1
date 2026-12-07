@@ -51,6 +51,11 @@ evidence = {
     "borough_population": rows("SELECT * FROM course.main.borough_population ORDER BY borough"),
     "borough_rates": rows("SELECT * FROM course.main.noise_borough_rates ORDER BY requests_per_1000_residents DESC, borough"),
     "requests_without_valid_zip": con.sql("SELECT count(*) FROM course.main.nyc_noise_requests WHERE zip_code IS NULL").fetchone()[0],
+    "weekday_hour_rows": con.sql("SELECT count(*) FROM course.main.noise_by_weekday_hour").fetchone()[0],
+    "weekday_hour_request_total": con.sql("SELECT sum(request_count) FROM course.main.noise_by_weekday_hour").fetchone()[0],
+    "weekend_night_zips": rows("SELECT * FROM course.main.noise_weekend_night_zips ORDER BY request_count DESC, zip_code, borough LIMIT 10"),
+    "weekend_night_valid_zip_requests": con.sql("SELECT count(*) FROM course.main.nyc_noise_requests WHERE is_weekend_late_night AND zip_code IS NOT NULL").fetchone()[0],
+    "weekend_night_summary_total": con.sql("SELECT coalesce(sum(request_count),0) FROM course.main.noise_weekend_night_zips").fetchone()[0],
     "days": rows(
         "SELECT created_day, sum(request_count)::BIGINT AS request_count "
         "FROM course.main.noise_by_borough_day GROUP BY created_day ORDER BY request_count DESC, created_day"
@@ -79,6 +84,8 @@ for b in evidence["borough_rates"]:
         reference_date = reference_date.date()
     assert str(reference_date) == "2025-07-01", "Unexpected population reference date"
     assert abs(b["requests_per_1000_residents"] - 1000 * b["total_requests"] / b["population"]) <= 0.00051, "Normalized ratio is wrong"
+assert evidence["weekday_hour_request_total"] == coverage["records"], "Weekday/hour totals do not reconcile"
+assert evidence["weekend_night_summary_total"] == evidence["weekend_night_valid_zip_requests"], "Weekend night totals do not reconcile"
 con.close()
 text = json.dumps(evidence, indent=2, default=str)
 Path("cloud_evidence.json").write_text(text + "\n")
