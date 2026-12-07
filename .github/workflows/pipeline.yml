@@ -8,6 +8,7 @@ on:
       - .github/workflows/pipeline.yml
       - pipeline.py
       - project.toml
+      - data/nyc_borough_population_2025.csv
       - review/export_cloud_evidence.py
   schedule:
     - cron: "17 11 * * *"

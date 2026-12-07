@@ -52,6 +52,30 @@ name = "the newest request is less than three days old"
 why = "An API that stops refreshing should not keep producing a dashboard that appears current."
 sql = "SELECT CASE WHEN max(TRY_CAST(created_date AS TIMESTAMP)) >= now()::TIMESTAMP - INTERVAL 3 DAY THEN 0 ELSE 1 END FROM raw"
 
+[[checks]]
+name = "population reference has five unique boroughs and positive denominators"
+why = "A duplicate, missing borough or zero population would silently change per-capita rankings. The pinned reference is July 1, 2025, Census PEP Vintage 2025."
+sql = """
+SELECT CASE WHEN count(*) = 5 AND count(DISTINCT borough) = 5
+    AND count(*) FILTER (WHERE population > 0
+        AND borough IN ('BRONX','BROOKLYN','MANHATTAN','QUEENS','STATEN ISLAND')
+        AND population_reference_date = DATE '2025-07-01'
+        AND population_vintage = 2025) = 5
+    THEN 0 ELSE 1 END
+FROM read_csv('data/nyc_borough_population_2025.csv', header = true)
+"""
+
+[[checks]]
+name = "every retained borough has a population match"
+why = "A missing join key must stop publication instead of dropping requests from a population-adjusted comparison."
+sql = """
+SELECT count(*) FROM (
+    SELECT DISTINCT upper(trim(borough)) AS borough FROM raw
+    WHERE upper(trim(borough)) IN ('BRONX','BROOKLYN','MANHATTAN','QUEENS','STATEN ISLAND')
+    EXCEPT SELECT borough FROM read_csv('data/nyc_borough_population_2025.csv', header = true)
+)
+"""
+
 [[tables]]
 name = "nyc_noise_requests"
 sql = """
@@ -106,6 +130,50 @@ ORDER BY request_count DESC, zip_code, borough
 LIMIT 20
 """
 
+[[tables]]
+name = "noise_zip_summary"
+sql = """
+SELECT zip_code,
+       string_agg(DISTINCT borough, ', ' ORDER BY borough) AS boroughs,
+       count(*) AS total_requests,
+       count(*) FILTER (WHERE closed_date IS NULL) AS requests_without_closed_date,
+       round(100.0 * count(*) FILTER (WHERE closed_date IS NULL) / count(*), 2)
+           AS pct_without_closed_date
+FROM nyc_noise_requests
+WHERE zip_code IS NOT NULL
+GROUP BY zip_code
+"""
+
+[[tables]]
+name = "borough_population"
+sql = """
+SELECT CAST(borough AS VARCHAR) AS borough,
+       CAST(population AS BIGINT) AS population,
+       CAST(population_reference_date AS DATE) AS population_reference_date,
+       CAST(population_vintage AS INTEGER) AS population_vintage,
+       CAST(source_url AS VARCHAR) AS source_url,
+       CAST(source_page AS INTEGER) AS source_page
+FROM read_csv('data/nyc_borough_population_2025.csv', header = true)
+"""
+
+[[tables]]
+name = "noise_borough_rates"
+sql = """
+SELECT s.borough, s.total_requests, p.population,
+       round(1000.0 * s.total_requests / p.population, 3) AS requests_per_1000_residents,
+       p.population_reference_date, p.population_vintage,
+       c.first_created AS snapshot_first_created,
+       c.last_created AS snapshot_last_created,
+       'Observed-window request count per 1,000 July 2025 residents; not an annual rate or a measure of noise exposure.'
+           AS interpretation_note
+FROM noise_borough_summary s
+JOIN borough_population p USING (borough)
+CROSS JOIN (
+    SELECT min(created_date) AS first_created, max(created_date) AS last_created
+    FROM nyc_noise_requests
+) c
+"""
+
 [[report]]
 question = "Which borough has the most recorded residential-noise requests in this snapshot?"
 sql = "SELECT borough, total_requests, pct_of_locatable_requests FROM noise_borough_summary ORDER BY total_requests DESC, borough"
@@ -117,3 +185,11 @@ sql = "SELECT * FROM noise_top_zips ORDER BY request_count DESC, zip_code, borou
 [[report]]
 question = "Which creation day has the most requests, and might the newest day still be incomplete?"
 sql = "SELECT created_day, sum(request_count)::BIGINT AS request_count FROM noise_by_borough_day GROUP BY created_day ORDER BY request_count DESC, created_day"
+
+[[report]]
+question = "Compare ZIP codes by the percentage of requests without a recorded closure date."
+sql = "SELECT * FROM noise_zip_summary ORDER BY pct_without_closed_date DESC, total_requests DESC, zip_code LIMIT 20"
+
+[[report]]
+question = "Which borough has the most recorded requests per 1,000 reference residents?"
+sql = "SELECT * FROM noise_borough_rates ORDER BY requests_per_1000_residents DESC, borough"

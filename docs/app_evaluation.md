@@ -1,5 +1,7 @@
 # Lab 5 · App evaluation
 
+> Historical evaluation from November 29, 2026. Population references and ZIP aggregation support were extended on December 7; see [the peer-review response](peer_review_response.md) for the dated changes and new tests. The original observations below describe the four-table app tested on November 29.
+
 **Name:** Mengjing Xu  
 **App URL:** https://nyc-noise-mx2336.streamlit.app/  
 **Repository:** https://github.com/mx2336-lgtm/data-infra-project1  

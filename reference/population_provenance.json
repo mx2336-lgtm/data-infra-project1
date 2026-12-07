@@ -1,0 +1,52 @@
+{
+  "source": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+  "publication": "NYC Planning Population Estimates and Trends July 2026",
+  "underlying_source": "U.S. Census Bureau Population Estimates Program Vintage 2025",
+  "page": 26,
+  "reference_date": "2025-07-01",
+  "retrieved_on": "2026-12-07",
+  "citywide_total": 8584629,
+  "rows": [
+    {
+      "borough": "BRONX",
+      "population": 1406332,
+      "population_reference_date": "2025-07-01",
+      "population_vintage": 2025,
+      "source_url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+      "source_page": 26
+    },
+    {
+      "borough": "BROOKLYN",
+      "population": 2653963,
+      "population_reference_date": "2025-07-01",
+      "population_vintage": 2025,
+      "source_url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+      "source_page": 26
+    },
+    {
+      "borough": "MANHATTAN",
+      "population": 1664862,
+      "population_reference_date": "2025-07-01",
+      "population_vintage": 2025,
+      "source_url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+      "source_page": 26
+    },
+    {
+      "borough": "QUEENS",
+      "population": 2358182,
+      "population_reference_date": "2025-07-01",
+      "population_vintage": 2025,
+      "source_url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+      "source_page": 26
+    },
+    {
+      "borough": "STATEN ISLAND",
+      "population": 501290,
+      "population_reference_date": "2025-07-01",
+      "population_vintage": 2025,
+      "source_url": "https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf",
+      "source_page": 26
+    }
+  ],
+  "limitations": "This is a fixed July 2025 population estimate, not a 2026 estimate or a count of affected people. Per-capita figures describe only the observed request window and are not annualized."
+}
