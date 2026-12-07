@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 import os
+import runpy
 from pathlib import Path
 import tempfile
 import tomllib
@@ -68,6 +69,29 @@ class PeerImprovements(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.con.close()
+
+    def test_cloud_export_accepts_published_midnight_dates(self):
+        cloud = duckdb.connect(':memory:')
+        cloud.sql("ATTACH ':memory:' AS course")
+        cloud.sql('USE course.main')
+        for table in [t['name'] for t in CONFIG['tables']] + ['pipeline_runs']:
+            # Reproduce pipeline.publish's pandas bridge without cloud credentials.
+            cloud.register('published_frame', self.con.sql('SELECT * FROM ' + table).df())
+            cloud.sql('CREATE TABLE ' + table + ' AS SELECT * FROM published_frame')
+            cloud.unregister('published_frame')
+        original_path = Path('cloud_evidence.json')
+        previous = original_path.read_bytes() if original_path.exists() else None
+        try:
+            with patch.dict(os.environ, {'MOTHERDUCK_TOKEN': 'offline-test-placeholder', 'motherduck_token': 'offline-test-placeholder'}), patch('duckdb.connect', return_value=cloud), patch('builtins.print'):
+                runpy.run_path(str(ROOT / 'review/export_cloud_evidence.py'), run_name='__main__')
+            evidence = json.loads(original_path.read_text())
+            self.assertEqual(evidence['rows_by_table']['noise_zip_summary'], 3)
+            self.assertEqual(len(evidence['borough_rates']), 5)
+        finally:
+            if previous is not None:
+                original_path.write_bytes(previous)
+            elif original_path.exists():
+                original_path.unlink()
 
     def test_zip_numerator_denominator_and_text_codes(self):
         actual = self.con.sql('SELECT * FROM noise_zip_summary ORDER BY zip_code').df()

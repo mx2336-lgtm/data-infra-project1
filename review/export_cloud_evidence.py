@@ -72,7 +72,12 @@ assert sum(x["population"] for x in population) == 8584629, "Population referenc
 assert sum(x["total_requests"] for x in evidence["borough_rates"]) == coverage["records"], "Population join dropped requests"
 for b in evidence["borough_rates"]:
     assert b["population"] > 0, "Population denominator must be positive"
-    assert str(b["population_reference_date"]) == "2025-07-01", "Unexpected population reference date"
+    reference_date = b["population_reference_date"]
+    # The pandas publication bridge may turn DATE into a midnight TIMESTAMP.
+    if isinstance(reference_date, datetime):
+        assert reference_date.time().isoformat() == "00:00:00", "Population reference must be a calendar date"
+        reference_date = reference_date.date()
+    assert str(reference_date) == "2025-07-01", "Unexpected population reference date"
     assert abs(b["requests_per_1000_residents"] - 1000 * b["total_requests"] / b["population"]) <= 0.00051, "Normalized ratio is wrong"
 con.close()
 text = json.dumps(evidence, indent=2, default=str)

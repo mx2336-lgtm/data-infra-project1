@@ -7,6 +7,8 @@
 
 **Source:** [NYC311 official dataset](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9) and [Socrata API documentation](https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9). The selected category is exactly `Noise - Residential`.
 
+**Published types:** The pandas bridge can represent a DATE column as a midnight TIMESTAMP on MotherDuck; its calendar date and reference year remain the same. The app reads the current column types from the database.
+
 **Refresh:** GitHub Actions at 11:17 UTC daily (06:17 New York standard time / 07:17 daylight time), plus manual runs. The official metadata lists daily updates. Every run replaces a rolling snapshot beginning at the UTC-derived date seven days earlier; it does not append or maintain an all-time history. Created/closed timestamps are NYC-local wall times without timezone information.
 
 **Validation:** Ten documented custom checks in `project.toml`, plus the supplied nonempty check. All checks count problem rows; zero means pass. Publication is not reached after a validation failure. API requests are retried on temporary failures and stop at a short final page. Reaching the 30,000-row safety limit is itself a failure.

@@ -32,8 +32,10 @@ The live app refused, stating that the tables did not contain individual ZIP-lev
 
 ## Validation
 
-Seven offline tests passed on December 7: ZIP numerator/denominator and leading-zero codes; population joins and ratios; rejection of duplicate/missing/zero population references; dictionary coverage of all published columns; choice of rate chart; coverage/guard behavior; and page rendering with both new example buttons. The page test uses a local fixture database and mocked AI responses. **It is not a live Gemini evaluation.**
+Eight offline tests passed on December 7: ZIP numerator/denominator and leading-zero codes; population joins and ratios; rejection of duplicate/missing/zero population references; dictionary coverage of all published columns; choice of rate chart; coverage/guard behavior; page rendering with both new example buttons; and cloud-evidence verification after reproducing the pandas DATE-to-midnight-TIMESTAMP publication bridge. The page test uses a local fixture database and mocked AI responses. **It is not a live Gemini evaluation.**
 
 A real public API download on December 7 returned 4,301 raw requests. After excluding one UNSPECIFIED borough, the clean snapshot contained **4,300 requests**, created **November 30, 2026 00:00:33 through December 5, 2026 01:49:50 NYC local time**. All ten custom checks plus the engine nonempty check passed. The seven transformed tables included 170 ZIP summaries and five population-adjusted borough rows. See [the local API verification](../review/peer_local_api_verification.json). This test did not publish to MotherDuck or call Gemini. Temporary API 500/503 responses were retried successfully.
 
 Cloud publication and live before/after outcomes are recorded below after they are observed.
+
+The first deployment published all seven tables successfully, but its read-back verification falsely rejected the midnight timestamp representation of the population date. The verifier now normalizes midnight timestamps to their calendar date while rejecting non-midnight reference values; an offline regression test reproduces the publication bridge. The initial workflow failure is preserved in [run 47870443685](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47870443685).
