@@ -182,3 +182,7 @@ They cannot identify unique callers, prove a violation, measure actual noise exp
 5. Compare borough counts and observed-window requests per 1,000 July 2025 reference residents.
 
 **AI use and privacy:** These descriptions can be supplied to an AI app; the pipeline intentionally omits names, addresses, coordinates and free-text narratives. Request IDs and timestamps should still be minimized when sending examples. A future app should warn users not to enter private complaint details, contact information, credentials or other sensitive information into a free AI service.
+
+
+
+**Cloud verification note (December 7, 2026):** The latest successful pipeline read-back confirmed nine project tables: 4,300 clean requests, 30 borough-day rows, five borough summaries, 20 top ZIP/borough rows, 170 all-ZIP summaries, five population rows, five borough-rate rows, 122 weekday/hour rows, and 113 weekend-night ZIP/borough rows. These are one rolling snapshot, not permanent totals. See [the run evidence](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47934221833) and [dated findings](findings.md).

@@ -1,51 +1,24 @@
 # Architecture note
 
-**Project:** NYC residential-noise requests  
-**Author:** Mengjing Xu | Updated December 7, 2026  
-**App:** https://nyc-noise-mx2336.streamlit.app/  
-**Repo:** https://github.com/mx2336-lgtm/data-infra-project1
+**Project:** NYC residential-noise requests · **Author:** Mengjing Xu · **Updated:** December 7, 2026  
+**App:** [nyc-noise-mx2336.streamlit.app](https://nyc-noise-mx2336.streamlit.app/) · **Repo:** [data-infra-project1](https://github.com/mx2336-lgtm/data-infra-project1)
 
-**Who it's for and what it answers:** Community boards and planners can locate recorded weekend late-night residential-noise requests and compare borough counts with population-adjusted ratios, inspecting each calculation.
+**Audience and question.** Community boards, planners and residents can explore where and when residential-noise requests were recorded, including weekend late nights, and inspect the calculation behind an answer.
 
 ## The system
 
-```text
-[NYC 311 API + versioned borough population CSV]
-        | GitHub Actions daily, 11:17 UTC
-        v
-[Load and validate: 11 checks] -- fail --> stop; no publication
-        | all pass
-        v
-[MotherDuck: 9 project tables + publication audit]
-        |
-[Streamlit] <--> [Gemini 3.5 Flash Lite: schema -> SELECT]
-        |
-[Answer + chart + SQL/rows + actual record/date coverage]
-```
+NYC 311 API plus a versioned borough-population file → daily GitHub Actions download → ten custom validation checks and the course engine's nonempty check → nine published MotherDuck tables → Streamlit app, with Gemini proposing SQL from the documented schema → answer, chart, SQL, supporting rows and actual snapshot coverage.
 
-The pipeline requests `Noise - Residential` in 1,000-row pages. One clean row represents one request ID. Cleaning removes unknown boroughs, turns malformed ZIPs into nulls, and flags reversed closure dates. Summaries cover geography, weekday/hour, weekend nights, closure-date completeness and borough population ratios.
+The source is filtered to the exact category “Noise - Residential.” Requests are fetched in pages of 1,000. A clean row is one request ID. The pipeline retains a seven-day rolling snapshot and replaces prior tables after validation. The app caps result rows at 200 and exposes the SQL and returned rows.
 
-## Three decisions and their tradeoffs
+## Three decisions and tradeoffs
 
-| Decision | What I chose | What I didn't choose | The tradeoff: what I gained, what I gave up |
-|---|---|---|---|
-| 1. Observation window | Replace a recent snapshot beginning at the UTC-derived date seven days earlier. Weekend nights start Friday/Saturday at 22:00 and end at 05:59 the next morning. | 30-day history; calendar-only weekend filters. | Smaller downloads support recent questions; the night definition avoids midnight ambiguity. The system cannot establish typical weekend behavior or long-term trends. Partial nights remain possible. |
-| 2. Definition of ready | Ten custom checks plus the engine nonempty check enforce IDs, dates, categories, freshness and population joins. Require at least 100 rows, fewer than 30,000, and a newest request within three days. | Publish every response, including near-empty or capped extracts. | Failed checks stop publication and preserve the previous snapshot. Thresholds allow source lag but may reject unusual valid data. Checks cannot verify that every complaint is true. |
-| 3. Traceable AI queries | Publish nine documented tables, use matching borough populations, display supporting SQL/rows, limit results to 200 rows and roll back query transactions. | Rely only on raw rows or show an unsupported AI explanation. | Summaries corrected a peer-observed ZIP false refusal and simplify common questions. They add schema maintenance. SQL guards reduce risk but remain incomplete. |
+1. **A seven-day rolling window, with explicit night boundaries.** It keeps downloads small and makes recent questions practical. Friday and Saturday nights begin at 22:00 and run through 05:59 the next morning in New York local time. The window does not preserve history and can include partial days or nights, so it cannot establish long-term trends or a typical weekend.
+2. **A defensible “ready to publish” rule.** Eleven checks cover nonempty data, IDs, dates, category, freshness, plausible volume and reference joins. Failures stop publication before tables are replaced; a successful workflow also reads tables back. These thresholds catch common source and pipeline failures, but can reject an unusual valid extract and cannot prove a complaint is true. Table writes are sequential, so a network failure mid-publication can leave mixed versions.
+3. **Summaries plus traceable AI queries.** Nine documented tables support common questions; borough rates use July 2025 population estimates. SQL, rows and coverage are visible, with a 200-row cap. This improves answer checking and prevents using borough population as a ZIP denominator, but summaries require maintenance and query guardrails are not a complete security boundary.
 
-## What it handles well, and what it can't do
+## Known limits and data flow
 
-**Handles well:** Comparing missing closure dates by ZIP with both numerator and denominator, and ranking observed borough requests per 1,000 July 2025 reference residents. Browser tests matched cloud results.
+Counts measure requests, not sound levels, unique callers, verified violations or causal effects. A missing closure date is not proof that a case remains open. Borough rates are observed-window request counts per 1,000 July 2025 reference residents, not annual rates; ZIP population rates are unsupported. Source lag and partial latest dates remain possible. The project uses public data, omits names, street addresses, coordinates and narratives, and keeps credentials in service secrets. Gemini receives questions, schema/dictionary context and SQL errors; the explanation step may receive up to 50 result rows. The UI discloses this. Private data would require a separate approved privacy and access design.
 
-**Known limits:**
-
-1. Counts describe reporting activity, not measured noise, unique people or proven violations. Missing closure dates do not prove unresolved cases. ZIP population rates remain unsupported.
-2. Source updates can lag and the latest day/night may be partial. Historical windows are not retained. Sequential table publication can leave mixed snapshots after a network failure.
-
-## What leaves my control
-
-Gemini receives questions, schema/dictionary context and SQL errors; explanation requests also send up to 50 result rows. MotherDuck hosts published public data. Names, addresses, coordinates and narratives are omitted, and credentials remain in service secrets. Private data would require an approved privacy and access design.
-
-## AI use
-
-Codex assisted code, tests and documentation using course engines. Automated checks, cloud read-back and browser tests support the reported behavior. The student must understand and confirm this draft before submission.
+**AI use:** Codex assisted with implementation extensions, checks and drafting. The course engines supplied the scaffold. The author should review the repository and be ready to explain these decisions.

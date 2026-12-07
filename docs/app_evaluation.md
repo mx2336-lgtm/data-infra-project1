@@ -131,3 +131,15 @@ CROSS JOIN max_ts mt;
 Google's Gemini service receives the question, table schemas and data dictionary to generate SQL, then up to 50 returned rows to explain the answer; Streamlit hosts the app and MotherDuck executes the database queries. This is acceptable for this course prototype using public service-request data and aggregate questions, with clear notice to users and without names, addresses, coordinates or free-text complaint narratives. Before using non-public data, I would require an institutionally approved provider and retention/data-use terms, restrict database access and query scope, and minimize or redact both result rows and user-entered information.
 
 **AI assistance:** Codex assisted with configuration, live browser tests, SQL checks and drafting this evaluation. The quotations and numbers above record actual app responses and inspected results; independently checked reference values are identified separately.
+
+
+
+## Final-project follow-up · December 7, 2026
+
+This section records the later peer-feedback improvements; the five-question Lab 5 evaluation above remains a historical test of the November 29 app version. It does not replace or rewrite those observed answers.
+
+The Dec 7 deployment adds ZIP-level closure-date summaries, borough population comparisons, record/date coverage, weekday-hour summaries and weekend late-night summaries. The peer-review response documents the exact before-and-after wording, live tests, SQL, row counts and remaining limits. Its evaluation includes a successful live ZIP-completeness answer, a corrected and retested borough-rate answer, and a correctly declined ZIP-per-capita question. The new temporal question is documented in app.toml and verified against the latest cloud snapshot; not every possible prompt has been tested live.
+
+The latest project pipeline run, [run 47934221833](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47934221833), completed successfully on December 7 and read back nine published tables from MotherDuck. The verified snapshot contained 4,300 requests from November 30, 2026 00:00:33 through December 5, 2026 01:49:50, New York local time. The separate [peer-review response](peer_review_response.md) records the test results and the [current findings](findings.md) labels these numbers as snapshot-specific.
+
+**Governance:** The app uses public, aggregated NYC 311 request data. Gemini receives the question, table/schema context and SQL errors; the explanation step can receive up to 50 result rows. The app omits names, street addresses, coordinates and free-text narratives from its published tables. The interface discloses the AI provider and this data flow. This course prototype is not suitable for private records without approved provider, retention, access-control and minimization decisions.
