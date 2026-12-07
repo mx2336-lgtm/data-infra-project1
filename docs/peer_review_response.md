@@ -32,7 +32,7 @@ The live app refused, stating that the tables did not contain individual ZIP-lev
 
 ## Validation
 
-Eight offline tests passed on December 7: ZIP numerator/denominator and leading-zero codes; population joins and ratios; rejection of duplicate/missing/zero population references; dictionary coverage of all published columns; choice of rate chart; coverage/guard behavior; page rendering with both new example buttons; and cloud-evidence verification after reproducing the pandas DATE-to-midnight-TIMESTAMP publication bridge. The page test uses a local fixture database and mocked AI responses. **It is not a live Gemini evaluation.**
+Ten offline tests passed on December 7: ZIP numerator/denominator and leading-zero codes; population joins and ratios; rejection of duplicate/missing/zero population references; dictionary coverage of all published columns; choice of rate chart; coverage/guard behavior; page rendering with both new example buttons; and cloud-evidence verification after reproducing the pandas DATE-to-midnight-TIMESTAMP publication bridge; reading multiple visible Gemini text parts; and rejecting unfinished or empty candidates. The page test uses a local fixture database and mocked AI responses. **It is not a live Gemini evaluation.**
 
 A real public API download on December 7 returned 4,301 raw requests. After excluding one UNSPECIFIED borough, the clean snapshot contained **4,300 requests**, created **November 30, 2026 00:00:33 through December 5, 2026 01:49:50 NYC local time**. All ten custom checks plus the engine nonempty check passed. The seven transformed tables included 170 ZIP summaries and five population-adjusted borough rows. See [the local API verification](../review/peer_local_api_verification.json). This test did not publish to MotherDuck or call Gemini. Temporary API 500/503 responses were retried successfully.
 
@@ -44,10 +44,36 @@ The raw-count leader is Brooklyn with 1,425 requests. The population-adjusted le
 
 ZIP 11378 has 2 missing closure dates among 4 requests = 50%; ZIP 11225 has 29 / 90 = 32.22%. The small denominator in the first row is explicitly cautioned against; a high percentage alone is not a reliable performance ranking.
 
-## Live app verification status
+## Live app verification
 
-The exact ZIP question was reproduced successfully **before** deployment on December 7 and falsely refused. After deployment the public page remained at Streamlit's loading screen. One reboot was requested through the existing app management page; its visible log showed machine provisioning and manager startup. Attempts to read further startup logs and reconnect the browser failed, so **no successful post-change live Gemini response or rendered-page screenshot is claimed**. The offline page tests and cloud read-back above do not substitute for that missing live evaluation.
+The app recovered and was tested directly in Chrome on December 7. The header correctly displayed **4,300** records, November 30, 2026 00:00 through December 5, 2026 01:49 in New York local time, and the July 1, 2025 population reference with its official source link.
 
-The remaining check is to open the deployed app, confirm the record count/date coverage, ask the exact ZIP question again, expand its SQL and rows, and compare the result to `noise_zip_summary`; then test the borough-normalization example against `noise_borough_rates`. These two interactive live checks remain pending. A later unauthenticated connection check at approximately 18:02 UTC received HTTP 200 for the public page and HTTP 200 with `ok` from the Streamlit health endpoint. This shows that the web server responds; it does not verify a rendered browser session or a Gemini answer. The changes are committed and the cloud pipeline is green; final browser/AI verification is incomplete.
+### Exact ZIP question: successful live answer
+
+The question was repeated using the unchanged peer wording. The app generated:
+
+```sql
+SELECT zip_code, boroughs, total_requests, requests_without_closed_date,
+       pct_without_closed_date
+FROM course.main.noise_zip_summary
+ORDER BY pct_without_closed_date DESC, total_requests DESC, zip_code
+LIMIT 200
+```
+
+It returned **170 rows**. Its explanation correctly reported ZIP 11378 as **2 / 4 = 50%** and ZIP 11225 as **29 / 90 = 32.22%**, matching the independently verified cloud snapshot. It displayed the snapshot count/time caption and cautioned that missing closure dates do not prove a case is open and that percentages with small denominators can be unstable. The original false refusal is therefore resolved in this live test.
+
+### Population comparison: calculation and explanation checks
+
+The first live query correctly selected borough, total_requests, population, requests_per_1000_residents, population_reference_date and interpretation_note from `noise_borough_rates`, ordered by the normalized measure. Its five result rows and rate-axis bar chart matched the cloud snapshot. However, the AI explanation displayed only an incomplete opening clause, so this initial run was graded **weak**, not good.
+
+Inspection found that the original engine read only `parts[0].text`. Gemini's [official API reference](https://aistudio.google.com/api-reference/generate-content) defines message content as ordered parts. The parser now joins all visible text parts in order, excludes thought parts and rejects non-complete finish reasons rather than displaying partial output. The offline UI test now splits both JSON plans and prose across multiple parts, and tests also cover empty and unfinished responses. A fresh live test after this fix produced a complete three-sentence explanation with all five boroughs, counts, populations and normalized values. It matched the cloud snapshot: Bronx 0.881, Brooklyn 0.537, Manhattan 0.498, Queens 0.287 and Staten Island 0.259. Its SQL returned five rows and the bar chart used `requests_per_1000_residents` on the rate axis. This post-fix test is graded **good**. The initial incomplete answer remains documented rather than being overwritten as a success.
+
+### Boundary question: correctly declined
+
+The app was also asked which ZIP has the highest request rate per 1,000 residents. It correctly explained that ZIP-level population denominators are unavailable and that the new population tables operate at borough level. It did not execute SQL or substitute a borough denominator for a ZIP denominator.
+
+The exact observed answers, SQL, result counts, test time and comparison status are preserved in [the live app verification](../review/peer_live_app_verification.json). The page's snapshot context, population source link, complete answer, five-row supporting table and normalized chart were visually checked in the deployed application. The implementation commit is `f35936950a98019a47edc8555f400031652eaf80`.
+
+Earlier browser loading/connection failures and the successful HTTP health check are retained in the work history; they are not counted as successful Gemini evaluations.
 
 The first deployment published all seven tables successfully, but its read-back verification falsely rejected the midnight timestamp representation of the population date. The verifier now normalizes midnight timestamps to their calendar date while rejecting non-midnight reference values; an offline regression test reproduces the publication bridge. The initial workflow failure is preserved in [run 47870443685](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47870443685).

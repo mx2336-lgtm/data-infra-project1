@@ -1,0 +1,39 @@
+{
+  "verified_at_utc": "2026-12-07T22:01:45.713Z",
+  "app_url": "https://nyc-noise-mx2336.streamlit.app/",
+  "implementation_commit": "f35936950a98019a47edc8555f400031652eaf80",
+  "method": "Real deployed Streamlit application used in Chrome through its visible UI; no mocked AI responses",
+  "model_displayed": "gemini-3.5-flash-lite",
+  "snapshot": {
+    "records": 4300,
+    "first_created_nyc": "2026-11-30 00:00:33",
+    "last_created_nyc": "2026-12-05 01:49:50",
+    "population_reference_date": "2025-07-01"
+  },
+  "checks": [
+    {
+      "question": "Compare zip code by the percentage of requests without a recorded closure date. Show each missing count, total count and percentage.",
+      "outcome": "Good",
+      "observed_answer": "Zip code 11378 in Queens has the highest percentage of requests without a recorded closure date at 50.0%, with 2 missing out of 4 total requests. Other notable areas include zip code 11225 in Brooklyn with 32.22% (29 missing out of 90 total) and zip code 10465 in the Bronx with 28.57% (2 missing out of 7 total). Across all listed zip codes, the missing request counts, total request counts, and percentages vary significantly.",
+      "rows_returned": 170,
+      "sql": "SELECT zip_code, boroughs, total_requests, requests_without_closed_date, pct_without_closed_date FROM course.main.noise_zip_summary ORDER BY pct_without_closed_date DESC, total_requests DESC, zip_code LIMIT 200",
+      "matches_independent_cloud_snapshot": true
+    },
+    {
+      "question": "Compare boroughs by residential-noise requests per 1,000 residents in this snapshot. Show counts, population and the population reference date.",
+      "outcome": "Good after response parser fix",
+      "observed_answer": "Based on the July 1, 2025 population reference date, residential-noise requests per 1,000 residents varied across the boroughs. The Bronx had 1,239 requests for a population of 1,406,332 (0.881 per 1,000), Brooklyn had 1,425 requests for 2,653,963 residents (0.537 per 1,000), and Manhattan recorded 829 requests for 1,664,862 residents (0.498 per 1,000). Additionally, Queens had 677 requests for 2,358,182 residents (0.287 per 1,000), while Staten Island had 130 requests for 501,290 residents (0.259 per 1,000).",
+      "rows_returned": 5,
+      "sql": "SELECT borough, total_requests, population, requests_per_1000_residents, population_reference_date, interpretation_note FROM course.main.noise_borough_rates ORDER BY requests_per_1000_residents DESC, borough",
+      "matches_independent_cloud_snapshot": true,
+      "rate_chart_verified": true,
+      "initial_run": "Correct SQL and five rows but the explanation stopped after an opening clause; initially weak."
+    },
+    {
+      "question": "Which ZIP code has the highest residential-noise complaint rate per 1,000 residents?",
+      "outcome": "Good: correctly declined",
+      "observed_answer": "This data can't answer that. ZIP-level population denominators are not available in the database (only borough-level population is available in borough_population and noise_borough_rates), so ZIP-level complaint rates per 1,000 residents cannot be calculated.",
+      "sql_executed": false
+    }
+  ]
+}
