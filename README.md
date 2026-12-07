@@ -86,3 +86,8 @@ Starting in Session 3 you'll use API keys (MotherDuck, Gemini). **Never paste a 
 | A cell shows `[*]` and never finishes | Click **Restart** at the top of the notebook, then run the cells again from the top |
 | "You've used all your Codespaces hours" | Use [Google Colab](https://colab.research.google.com) as a backup and tell the instructor |
 | Can't find your Codespace | It's listed at [github.com/codespaces](https://github.com/codespaces) |
+
+
+## December 7 peer-feedback improvements
+
+The [live residential-noise app](https://nyc-noise-mx2336.streamlit.app/) now has explicit snapshot coverage, ZIP-level closure-date completeness and borough requests per 1,000 July 2025 reference residents. See the [dated peer-review response](docs/peer_review_response.md) for the changes, population source, limitations and verification. The [original Lab 5 evaluation](docs/app_evaluation.md) is retained as historical evidence.

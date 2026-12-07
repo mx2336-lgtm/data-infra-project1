@@ -1,13 +1,15 @@
 # Data dictionary · NYC residential-noise requests
 
-**For an AI interface:** Example values below are illustrative. Query the live tables for current answers and date coverage. These tables contain no population denominator; a per-capita ranking is unsupported.
+**For an AI interface:** Example values below are illustrative. Query the live tables for current answers and date coverage. The clean request table contains `zip_code` and `closed_date`, so missing-closure percentages CAN be computed by ZIP even without a precomputed summary. Prefer `noise_zip_summary` for that question. Borough population denominators are available in `borough_population` and `noise_borough_rates`; ZIP-level population denominators are NOT available.
+
+**Choose the correct grain:** `noise_zip_summary` is one row per ZIP across all retained boroughs. `noise_top_zips` is only the top 20 ZIP–borough combinations by count and must not stand in for all ZIPs. `noise_borough_rates` is one row per observed borough and compares requests per 1,000 July 2025 reference residents. Missing summary statistics alone are not grounds to refuse: aggregate the clean rows when the necessary fields exist.
 
 
 **Source:** [NYC311 official dataset](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2020-to-Present/erm2-nwe9) and [Socrata API documentation](https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9). The selected category is exactly `Noise - Residential`.
 
 **Refresh:** GitHub Actions at 11:17 UTC daily (06:17 New York standard time / 07:17 daylight time), plus manual runs. The official metadata lists daily updates. Every run replaces a rolling snapshot beginning at the UTC-derived date seven days earlier; it does not append or maintain an all-time history. Created/closed timestamps are NYC-local wall times without timezone information.
 
-**Validation:** Eight documented custom checks in `project.toml`, plus the supplied nonempty check. All checks count problem rows; zero means pass. Publication is not reached after a validation failure. API requests are retried on temporary failures and stop at a short final page. Reaching the 30,000-row safety limit is itself a failure.
+**Validation:** Ten documented custom checks in `project.toml`, plus the supplied nonempty check. All checks count problem rows; zero means pass. Publication is not reached after a validation failure. API requests are retried on temporary failures and stop at a short final page. Reaching the 30,000-row safety limit is itself a failure.
 
 ## `course.main.nyc_noise_requests`
 
@@ -63,6 +65,67 @@
 | borough | VARCHAR | NYC borough |BROOKLYN|
 | request_count | BIGINT | Number of retained requests for this ZIP/borough |263|
 
+## `course.main.noise_zip_summary`
+
+**One row:** One valid five-digit ZIP across all retained boroughs in this snapshot. Includes every observed valid ZIP, not just the top 20. A ZIP associated with more than one borough is counted once here; `boroughs` lists those borough labels. Null ZIPs are excluded, and the page's citywide record count can therefore exceed the sum of ZIP totals.
+
+| Column | Type | Meaning and units |
+|---|---|---|
+| zip_code | VARCHAR | Five-digit incident ZIP, stored as text; not a guaranteed Census ZCTA |
+| boroughs | VARCHAR | Sorted, comma-separated distinct borough labels observed for that ZIP |
+| total_requests | BIGINT | All retained requests with this ZIP; the denominator for this ZIP |
+| requests_without_closed_date | BIGINT | Requests in this ZIP with `closed_date IS NULL`; the numerator |
+| pct_without_closed_date | DOUBLE | `100.0 * requests_without_closed_date / total_requests`, rounded to two decimals |
+
+A missing closure timestamp is a missing administrative field, not proof that a complaint is still open or that noise continues. Percentages for ZIPs with few requests can be unstable; always show numerator and denominator and flag small counts instead of treating them as strong evidence of poor performance.
+
+This question is answerable directly from the clean table as well:
+
+```sql
+SELECT zip_code, count(*) AS total_requests,
+       count(*) FILTER (WHERE closed_date IS NULL) AS requests_without_closed_date,
+       round(100.0 * count(*) FILTER (WHERE closed_date IS NULL) / count(*), 2)
+           AS pct_without_closed_date
+FROM course.main.nyc_noise_requests
+WHERE zip_code IS NOT NULL
+GROUP BY zip_code
+ORDER BY pct_without_closed_date DESC, total_requests DESC, zip_code
+LIMIT 200
+```
+
+## `course.main.borough_population`
+
+**One row:** One of the five NYC boroughs. A static, versioned reference with five rows, joined by the exact uppercase borough label. Population is a July 1, 2025 estimate, NOT a 2026 count. Update it deliberately when a new annual reference is selected; it is not refreshed by the daily request download.
+
+**Source:** NYC Department of City Planning, [New York City Population Estimates and Trends, July 2026](https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf), printed page 26, July 2025 column. Estimates originate from the U.S. Census Bureau Population Estimates Program, Vintage 2025. Five boroughs sum to 8,584,629 residents. The repository CSV records the source and reference date.
+
+| Column | Type | Meaning and units |
+|---|---|---|
+| borough | VARCHAR | BRONX, BROOKLYN, MANHATTAN, QUEENS or STATEN ISLAND; unique join key |
+| population | BIGINT | Estimated resident population on July 1, 2025; strictly positive |
+| population_reference_date | DATE | 2025-07-01 for this reference |
+| population_vintage | INTEGER | Census PEP estimate vintage, 2025 |
+| source_url | VARCHAR | Official NYC Planning report URL |
+| source_page | INTEGER | Printed PDF page 26 |
+
+## `course.main.noise_borough_rates`
+
+**One row:** One borough observed in the retained request snapshot, joined one-to-one to its reference population. Compare this table's rate with the raw count; a count ranking and a population-adjusted ranking answer different questions.
+
+| Column | Type | Meaning and units |
+|---|---|---|
+| borough | VARCHAR | Observed NYC borough |
+| total_requests | BIGINT | Retained residential-noise request count for this borough in the current window |
+| population | BIGINT | July 1, 2025 estimated residents for the same borough |
+| requests_per_1000_residents | DOUBLE | `1000.0 * total_requests / population`, rounded to three decimals; observed-window requests per 1,000 reference residents |
+| population_reference_date | DATE | Reference population date, 2025-07-01 |
+| population_vintage | INTEGER | Census PEP Vintage 2025 |
+| snapshot_first_created | TIMESTAMP | First retained creation timestamp, NYC local time; citywide window metadata |
+| snapshot_last_created | TIMESTAMP | Latest retained creation timestamp, NYC local time; does not prove the last day is complete |
+| interpretation_note | VARCHAR | Explicit reminder that this is an observed-window ratio, not an annual rate or noise exposure |
+
+Include `population_reference_date` and `interpretation_note` in normalized query results so the answer can explain the denominator and limits. These ratios are NOT annualized, do not count unique complainants or people affected, and do not correct for reporting behavior, building stock, daytime visitors or noise exposure. The population reference is older than the request window. No ZIP population or building-count reference is provided: do not divide a ZIP count by a borough population, and do not treat Census ZCTAs as identical to incident ZIPs.
+
 ## `course.main.pipeline_runs` (supplied engine audit table)
 
 **One row:** The most recent successful publication by this course pipeline. This is replaced, not a historical run log. A validation failure does not update it. The supplied engine does not make all table replacements one cross-table transaction; a network failure during publication could leave mixed snapshots and should be checked before serving an app.
@@ -74,12 +137,14 @@
 
 ## What these tables cannot tell us
 
-They cannot identify unique callers, prove a violation, measure actual noise exposure, estimate population-adjusted rates, or establish a decline from an incomplete latest day. They do not preserve older historical windows or guarantee NYC ZIPs align with Census ZCTAs.
+They cannot identify unique callers, prove a violation, measure actual noise exposure, estimate ZIP-level population-adjusted rates, or establish a decline from an incomplete latest day. They do not preserve older historical windows or guarantee NYC ZIPs align with Census ZCTAs.
 
 ## Example questions
 
 1. Which borough has the most recorded residential-noise requests and what is its share of the retained total?
 2. Which ZIP/borough combinations rank highest by total requests, without adjusting for population?
 3. What is the daily creation-date trend, and might the latest day be incomplete?
+4. Compare ZIPs by the percentage of requests without a recorded closure date, showing missing count, total count and percentage.
+5. Compare borough counts and observed-window requests per 1,000 July 2025 reference residents.
 
 **AI use and privacy:** These descriptions can be supplied to an AI app; the pipeline intentionally omits names, addresses, coordinates and free-text narratives. Request IDs and timestamps should still be minimized when sending examples. A future app should warn users not to enter private complaint details, contact information, credentials or other sensitive information into a free AI service.

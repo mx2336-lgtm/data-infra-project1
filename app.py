@@ -8,7 +8,9 @@ and shows the answer, a chart when the rows suit one, and the SQL and rows behin
                  (reads your data dictionary)                       │
     answer ◄── Gemini explains the rows ◄───────────────────────────┘
 
-You change the app through app.toml and docs/data_dictionary.md.
+Project settings live in app.toml and docs/data_dictionary.md.
+December 7 peer-feedback additions display actual snapshot coverage and choose
+rate/percentage chart measures without changing SQL execution or AI guardrails.
 Run it in your Codespace with:   streamlit run app.py
 """
 import json
@@ -76,7 +78,7 @@ def database():
     return duckdb.connect(f"md:{DATABASE}")
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl=60)
 def describe_tables():
     """Column names and types, read live from MotherDuck."""
     out = {}
@@ -89,7 +91,7 @@ def describe_tables():
     return out
 
 
-@st.cache_data(ttl=600)
+@st.cache_data(ttl=60)
 def last_refresh():
     try:
         return database().sql(
@@ -97,6 +99,32 @@ def last_refresh():
             f"FROM {DATABASE}.main.pipeline_runs").fetchone()[0]
     except Exception:
         return None
+
+
+@st.cache_data(ttl=60)
+def snapshot_context():
+    """Describe the actual retained request snapshot, not a promised seven full days."""
+    if "nyc_noise_requests" not in TABLES:
+        return None
+    try:
+        count, first, last = database().sql(
+            f"SELECT count(*), min(created_date), max(created_date) "
+            f"FROM {DATABASE}.main.nyc_noise_requests"
+        ).fetchone()
+        return {"records": int(count), "first_created": first, "last_created": last}
+    except Exception:
+        return None
+
+
+def context_caption(context):
+    if not context:
+        return "Snapshot coverage is currently unavailable."
+    if not context["records"] or context["first_created"] is None or context["last_created"] is None:
+        return f"Request snapshot: {context['records']:,} recorded requests; no creation-date range available."
+    first = context["first_created"].strftime("%b %d, %Y %H:%M")
+    last = context["last_created"].strftime("%b %d, %Y %H:%M")
+    return (f"Request snapshot: {context['records']:,} recorded requests, created {first} to {last} "
+            "(New York local time). Query filters may select a smaller group.")
 
 
 # -----------------------------------------------------------------------------
@@ -260,7 +288,13 @@ def chart_for(df):
     cats = [c for c in df.columns if c not in nums and c not in dates]
     if not nums:
         return None
-    y = nums[0]
+    # Reference dates describe the denominator/window, not a time series.
+    dates = [c for c in dates if c not in {
+        "population_reference_date", "snapshot_first_created", "snapshot_last_created"
+    }]
+    measures = [c for c in nums if c == "requests_per_1000_residents"
+                or c.startswith("pct_") or c.endswith("_percentage")]
+    y = measures[0] if measures else nums[0]
     if dates:
         x = dates[0]
         enc = dict(x=alt.X(x, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
@@ -305,6 +339,17 @@ if not any(found.values()):
 refreshed = last_refresh()
 st.caption(f"Data refreshed {refreshed} by a daily pipeline." if refreshed else
            "Refresh time unknown: has your pipeline published yet?")
+context = snapshot_context()
+if context:
+    st.metric("Recorded requests in the current snapshot", f"{context['records']:,}")
+st.caption(context_caption(context))
+st.caption("Coverage reflects available records, not seven guaranteed complete days. "
+           "These are service requests, not unique people or measured noise exposure.")
+st.caption("Population-adjusted borough comparisons use July 1, 2025 population estimates "
+           "(Census PEP Vintage 2025, [NYC Planning report, July 2026]"
+           "(https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/population/"
+           "population-estimates/new-york-city-population-estimates-and-trends-july-2026.pdf)). "
+           "They describe requests in this snapshot per 1,000 reference residents, not an annual rate.")
 
 with st.sidebar:
     st.header("About this data")
@@ -332,7 +377,9 @@ question = st.chat_input("Ask a question about this data") or clicked
 if question:
     with st.spinner("Writing SQL, running it, reading the rows…"):
         try:
-            st.session_state.history.insert(0, answer(question))
+            result = answer(question)
+            result["snapshot_context"] = context
+            st.session_state.history.insert(0, result)
         except AIError as e:
             st.session_state.history.insert(0, {"question": question, "status": "ai", "text": str(e)})
 
@@ -341,6 +388,10 @@ for item in st.session_state.history:
     st.subheader(item["question"])
     if item["status"] == "ok":
         st.success(item["text"])
+        st.caption(context_caption(item.get("snapshot_context")))
+        if {"zip_code", "total_requests", "requests_without_closed_date"}.issubset(item["rows"].columns):
+            st.caption("Missing closure dates describe record completeness, not proof that cases are still open. "
+                       "Percentages based on small ZIP totals can be unstable; check the counts below.")
         pic = chart_for(item.get("rows"))
         if pic is not None:
             st.altair_chart(pic)

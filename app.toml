@@ -1,11 +1,12 @@
 title = "NYC residential-noise requests"
-description = "Ask about recorded NYC 311 residential-noise service requests by borough, ZIP code and day. Every answer includes its SQL and supporting rows."
+description = "Explore recent NYC 311 residential-noise requests by borough, ZIP code and day. Compare counts, missing closure dates and borough requests per 1,000 residents; inspect the SQL and rows behind every answer."
 
 examples = [
   "Which borough has the most residential-noise service requests in this snapshot, and what share of the total does it represent?",
   "Which five ZIP-code and borough combinations have the most residential-noise requests in this snapshot?",
   "Which creation day has the most requests, and does the latest observed day have complete coverage?",
-  "Compare boroughs by the percentage of requests without a recorded closure date. Show each missing count, total count and percentage.",
+  "Compare zip code by the percentage of requests without a recorded closure date. Show each missing count, total count and percentage.",
+  "Compare boroughs by residential-noise requests per 1,000 residents in this snapshot. Show counts, population and the population reference date.",
 ]
 
 models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
@@ -14,5 +15,7 @@ max_rows = 200
 extra_instructions = """
 Borough names are stored in capitals, like 'BRONX' and 'STATEN ISLAND'.
 Use the published residential-noise tables listed in project.toml.
+A missing precomputed summary is NOT a reason to refuse an answer that can be calculated from course.main.nyc_noise_requests. For ZIP-level missing closure-date percentages, use course.main.noise_zip_summary or group the clean table by zip_code: count(*) FILTER (WHERE closed_date IS NULL) is the numerator; count(*) for that same ZIP is the denominator. Keep zip_code as text and exclude null ZIPs explicitly. Return missing count, total count and percentage. Do not use the top-20 ZIP ranking as a complete ZIP denominator.
+For population-adjusted BOROUGH comparisons use course.main.noise_borough_rates: requests_per_1000_residents = 1000 * total_requests / population. Always return population_reference_date and interpretation_note so the explanation can state the July 2025 denominator and observed-window scope. Borough population cannot be used as a ZIP-level denominator. A ZIP-level per-capita question still needs compatible ZIP population data and must be declined. Counts and per-capita requests are not measures of actual noise severity, unique callers or proven violations.
 For a question combining the peak creation day with coverage of the latest observed day, answer BOTH parts in one result. Aggregate daily counts across boroughs, identify the peak day and the latest observed day separately, and read MAX(created_date) from course.main.nyc_noise_requests. Return peak_day, peak_requests, latest_observed_day, latest_day_requests and latest_observed_timestamp as columns. Return coverage_status = 'UNKNOWN' and coverage_note = 'Completeness cannot be verified from these observed records. The latest timestamp does not prove either completeness or incompleteness; the source may lag.' Do not return only the top day, infer completeness from a daily count, or assert that the latest day is definitely incomplete.
 """

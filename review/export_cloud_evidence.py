@@ -2,6 +2,7 @@
 import json
 import os
 import hashlib
+import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,7 +20,7 @@ def rows(sql):
     names = [d[0] for d in result.description]
     return [dict(zip(names, row)) for row in result.fetchall()]
 
-tables = ["nyc_noise_requests", "noise_by_borough_day", "noise_borough_summary", "noise_top_zips"]
+tables = [t["name"] for t in tomllib.loads(Path("project.toml").read_text())["tables"]]
 
 def fingerprint(table):
     # Stable table hashes let the red run prove that the previous snapshot survived.
@@ -46,6 +47,10 @@ evidence = {
     ),
     "boroughs": rows("SELECT * FROM course.main.noise_borough_summary ORDER BY total_requests DESC, borough"),
     "top_zips": rows("SELECT * FROM course.main.noise_top_zips ORDER BY request_count DESC, zip_code, borough"),
+    "zip_closure_comparison": rows("SELECT * FROM course.main.noise_zip_summary ORDER BY pct_without_closed_date DESC, total_requests DESC, zip_code"),
+    "borough_population": rows("SELECT * FROM course.main.borough_population ORDER BY borough"),
+    "borough_rates": rows("SELECT * FROM course.main.noise_borough_rates ORDER BY requests_per_1000_residents DESC, borough"),
+    "requests_without_valid_zip": con.sql("SELECT count(*) FROM course.main.nyc_noise_requests WHERE zip_code IS NULL").fetchone()[0],
     "days": rows(
         "SELECT created_day, sum(request_count)::BIGINT AS request_count "
         "FROM course.main.noise_by_borough_day GROUP BY created_day ORDER BY request_count DESC, created_day"
@@ -56,7 +61,21 @@ assert coverage["records"] == coverage["distinct_request_ids"], "Published reque
 assert coverage["records"] > 0, "The published clean table is empty"
 assert sum(x["total_requests"] for x in evidence["boroughs"]) == coverage["records"], "Borough totals do not reconcile"
 assert sum(x["request_count"] for x in evidence["days"]) == coverage["records"], "Daily totals do not reconcile"
+zips = evidence["zip_closure_comparison"]
+assert len(zips) == len({x["zip_code"] for x in zips}), "ZIP summary is not unique"
+assert sum(x["total_requests"] for x in zips) + evidence["requests_without_valid_zip"] == coverage["records"], "ZIP totals do not reconcile"
+for z in zips:
+    assert abs(z["pct_without_closed_date"] - 100 * z["requests_without_closed_date"] / z["total_requests"]) <= 0.0051, "ZIP percentage is wrong"
+population = evidence["borough_population"]
+assert len(population) == len({x["borough"] for x in population}) == 5, "Population lookup is not five unique boroughs"
+assert sum(x["population"] for x in population) == 8584629, "Population reference differs from the cited source"
+assert sum(x["total_requests"] for x in evidence["borough_rates"]) == coverage["records"], "Population join dropped requests"
+for b in evidence["borough_rates"]:
+    assert b["population"] > 0, "Population denominator must be positive"
+    assert str(b["population_reference_date"]) == "2025-07-01", "Unexpected population reference date"
+    assert abs(b["requests_per_1000_residents"] - 1000 * b["total_requests"] / b["population"]) <= 0.00051, "Normalized ratio is wrong"
 con.close()
 text = json.dumps(evidence, indent=2, default=str)
 Path("cloud_evidence.json").write_text(text + "\n")
 print(text)
+
