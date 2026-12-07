@@ -8,13 +8,11 @@ A public data app for community boards, planners and residents to explore recent
 
 - [One-page architecture note](docs/architecture.md) — system, three design choices and tradeoffs, limits, data flow and AI use.
 - [Final project report](docs/final_project_report.md) — concise project overview and evidence; supplementary, not a separate required submission in the course brief.
-- [Presentation guide](docs/presentation_guide.md) — four-minute talk, live demo steps and likely audience questions.
 - [Final readiness checklist](docs/final_readiness.md) — the rubric items and where their evidence lives.
 - [Data dictionary](docs/data_dictionary.md) — all published tables, grain, columns and caveats.
 - [Filled dictionary example](docs/data_dictionary_example.md) — a short example of how to read representative tables.
 - [Current findings](docs/findings.md) — dated results from the latest verified snapshot.
 - [App evaluation](docs/app_evaluation.md) — five-question Lab 5 evaluation and tested improvement.
-- [Peer feedback response](docs/peer_review_response.md) — what changed after feedback and what was retested.
 
 ## What it answers
 

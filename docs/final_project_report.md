@@ -25,7 +25,7 @@ The highest observed weekend-night ZIP/borough row was ZIP 10460 in the Bronx wi
 
 The public Streamlit app uses Gemini to propose a SQL query from the published schema and data dictionary. The interface displays the answer, SQL, rows and snapshot context, and constrains outputs to 200 rows. It is expected to decline a ZIP-level per-capita question because no compatible ZIP denominator is present. The engine and SQL guards reduce risk but are not a substitute for database access controls.
 
-Peer feedback highlighted a false refusal to compare ZIP-level closure-date completeness, raw borough counts without population context, and unclear coverage. The project added an all-ZIP summary and clearer query instructions, a versioned borough population reference and rate table, and visible snapshot count/time context. The exact before-and-after questions, live app checks, offline tests and caveats are recorded in [peer_review_response.md](peer_review_response.md). The historical five-question Lab 5 exercise remains in [app_evaluation.md](app_evaluation.md).
+Peer feedback highlighted a false refusal to compare ZIP-level closure-date completeness, raw borough counts without population context, and unclear coverage. The project added an all-ZIP summary and clearer query instructions, a versioned borough population reference and rate table, and visible snapshot count/time context. The dated before-and-after questions, live app checks, offline tests and caveats are summarized in app_evaluation.md, alongside the historical five-question Lab 5 exercise.
 
 ## Architecture choices and limits
 

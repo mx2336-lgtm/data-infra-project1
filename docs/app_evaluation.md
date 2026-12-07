@@ -1,6 +1,6 @@
 # Lab 5 · App evaluation
 
-> Historical evaluation from November 29, 2026. Population references and ZIP aggregation support were extended on December 7; see [the peer-review response](peer_review_response.md) for the dated changes and new tests. The original observations below describe the four-table app tested on November 29.
+> Historical evaluation from November 29, 2026. Population references and ZIP aggregation support were extended on December 7; the follow-up below records later tests. The original observations describe the four-table app tested on November 29.
 
 **Name:** Mengjing Xu  
 **App URL:** https://nyc-noise-mx2336.streamlit.app/  
@@ -140,6 +140,6 @@ This section records the later peer-feedback improvements; the five-question Lab
 
 The Dec 7 deployment adds ZIP-level closure-date summaries, borough population comparisons, record/date coverage, weekday-hour summaries and weekend late-night summaries. The peer-review response documents the exact before-and-after wording, live tests, SQL, row counts and remaining limits. Its evaluation includes a successful live ZIP-completeness answer, a corrected and retested borough-rate answer, and a correctly declined ZIP-per-capita question. The new temporal question is documented in app.toml and verified against the latest cloud snapshot; not every possible prompt has been tested live.
 
-The latest project pipeline run, [run 47934221833](https://github.com/mx2336-lgtm/data-infra-project1/actions/runs/47934221833), completed successfully on December 7 and read back nine published tables from MotherDuck. The verified snapshot contained 4,300 requests from November 30, 2026 00:00:33 through December 5, 2026 01:49:50, New York local time. The separate [peer-review response](peer_review_response.md) records the test results and the [current findings](findings.md) labels these numbers as snapshot-specific.
+The [current findings](findings.md) labels these numbers as snapshot-specific.
 
 **Governance:** The app uses public, aggregated NYC 311 request data. Gemini receives the question, table/schema context and SQL errors; the explanation step can receive up to 50 result rows. The app omits names, street addresses, coordinates and free-text narratives from its published tables. The interface discloses the AI provider and this data flow. This course prototype is not suitable for private records without approved provider, retention, access-control and minimization decisions.
