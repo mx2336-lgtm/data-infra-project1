@@ -308,11 +308,13 @@ def chart_for(df):
         return None
     # Reference dates describe the denominator/window, not a time series.
     dates = [c for c in dates if c not in {
-        "population_reference_date", "snapshot_first_created", "snapshot_last_created"
+        "population_reference_date", "snapshot_first_created", "snapshot_last_created",
+        "first_observed_request", "last_observed_request"
     }]
     measures = [c for c in nums if c == "requests_per_1000_residents"
                 or c.startswith("pct_") or c.endswith("_percentage")]
-    y = measures[0] if measures else nums[0]
+    counts = [c for c in ("request_count", "total_requests") if c in nums]
+    y = measures[0] if measures else counts[0] if counts else nums[0]
     if dates:
         x = dates[0]
         enc = dict(x=alt.X(x, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
